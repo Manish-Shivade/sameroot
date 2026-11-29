@@ -1,8 +1,6 @@
 <div align="center">
 
-# sameroot
-
-### Same root cause. Same evidence. Whoever asks.
+<img src="assets/banner.jpg" alt="sameroot: same root cause, same evidence, whoever asks. SRE, Linux, Windows, Cloud, DevOps." width="100%">
 
 Open AI troubleshooting skills for **Linux, Windows, SRE, cloud and DevOps**.<br>
 A site owner with a control panel and an L3 engineer with root get **the same diagnosis**. Only the voice and the depth of the fix change.
