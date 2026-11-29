@@ -1,5 +1,5 @@
 ---
-name: hosting-sre-skills
+name: sameroot
 description: Unified 5-pillar operations skills for 24/7 SRE, Linux hosting, Windows hosting,
   multi-cloud (AWS, Azure, GCP), and DevOps (CI/CD, Terraform/OpenTofu, Argo CD, Helm, Kubernetes).
   Use for server alerts, site slow/503, can't RDP, cloud access denied/cost spike/VM unreachable,

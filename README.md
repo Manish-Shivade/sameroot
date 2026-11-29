@@ -1,110 +1,210 @@
+<div align="center">
+
 # sameroot
 
-**Same root cause, same evidence, whoever asks.**
+### Same root cause. Same evidence. Whoever asks.
 
-An open library of AI troubleshooting skills. A server owner on shared hosting and a senior engineer with root get the **same diagnosis from the same evidence**. Only the voice, the depth of the fix and the stop points change.
+Open AI troubleshooting skills for **Linux, Windows, SRE, cloud and DevOps**.<br>
+A site owner with a control panel and an L3 engineer with root get **the same diagnosis**. Only the voice and the depth of the fix change.
 
-![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg) ![Status: v0.5 pilot](https://img.shields.io/badge/status-v0.5%20pilot-orange.svg)
+[![Validate](https://github.com/Manish-Shivade/sameroot/actions/workflows/validate.yml/badge.svg)](https://github.com/Manish-Shivade/sameroot/actions/workflows/validate.yml)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+![Status: v0.5 pilot](https://img.shields.io/badge/status-v0.5%20pilot-orange.svg)
+![Works with](https://img.shields.io/badge/works%20with-Claude%20Code%20%7C%20Codex%20%7C%20any%20chat-8A2BE2.svg)
+
+**14 playbooks · 16 service guides · 11 eval cases · 22 copy-paste prompts · 5 pillars**
+
+[See it work](#see-it-work) · [Quick start](#quick-start) · [Coverage](#coverage) · [Safety](#safety-model) · [Roadmap](#roadmap)
+
+</div>
+
+---
+
+## See it work
+
+One real-shaped case from [`linux-hosting/evals/site-slow/case-01`](./linux-hosting/evals/site-slow/case-01): a WordPress checkout takes 15 seconds. Same evidence, two people asking.
+
+**The evidence**
+
+```text
+dynamic page   ttfb: 14.820s        static /robots.txt   ttfb: 0.045s
+vmstat         us 12  wa 2  si/so 0  free 6.2G
+php-fpm        server reached max_children setting (5)
+processlist    412  48s  Sending data                  SELECT * FROM wp_custom_logs WHERE ...
+               415  41s  Waiting for table level lock  UPDATE wp_custom_logs ...
+               416  39s  Waiting for table level lock  INSERT INTO wp_custom_logs ...
+               (3 more inserts waiting)
+```
+
+<table>
+<tr>
+<th width="50%">Owner asks: <i>"Checkout is spinning, I only have cPanel. What broke?"</i></th>
+<th width="50%">Engineer asks: <i>"Site-slow alert, here's my output."</i></th>
+</tr>
+<tr>
+<td valign="top">
+
+Your server is healthy. Checkout is slow because the **logging plugin added yesterday** is jamming the database: every checkout writes to its log table, and one long cleanup query has locked that table, so checkouts wait in line. Your homepage is fine because it doesn't write there.
+
+**Safe step you can take now**
+`[CHANGE]` Rename the plugin folder to `plugin-name.disabled` in File Manager.
+**Undo:** rename it back.
+
+I've also written a **support request** asking your host to check the database lock. Don't ask them to "raise PHP limits": that won't fix it.
+
+</td>
+<td valign="top">
+
+**Root cause:** MariaDB table-level lock on `wp_custom_logs`. Query `412` (48s unindexed `SELECT`) blocks 5 writes in `Waiting for table level lock`.
+
+**Downstream symptom:** PHP-FPM `max_children (5)`. Workers are waiting on the DB, not short on capacity.
+
+**Ruled out:** server saturation (`us 12`, `wa 2`, no swap, 6.2G free); web and network (static TTFB `0.045s`).
+
+**Next:** `SHOW TABLE STATUS LIKE 'wp_custom_logs'` (read-only; likely MyISAM). L3: InnoDB migration plan as `[CHANGE]` with undo.
+
+**Trap avoided:** raising `pm.max_children` first.
+
+</td>
+</tr>
+</table>
+
+> One diagnosis, two voices. Say **"Explain that"** at any point and the session switches to owner voice without changing the root cause.
+
+---
 
 ## Why this exists
 
-When something breaks in production, the answer depends on who you ask. A site owner gets a vague support reply, a junior engineer gets a checklist, and only a senior engineer gets to the root cause. Generic chatbots guess, and most skill libraries teach AI how to *build* things, not how to *fix* them.
+When production breaks, the quality of the answer depends on who you ask. Owners get vague support replies, juniors get checklists, and only seniors get to the root cause. Generic chatbots guess, and most AI skill libraries teach agents how to **build** things, not how to **fix** them.
 
-`sameroot` turns any capable AI agent into a careful troubleshooting partner. It starts from the **symptom** (an alert, a ticket or a red build), reads the **real evidence**, explains it in plain words, and proposes the **safest fix**. Anything that changes a system waits for a person.
+`sameroot` encodes how experienced operators actually work:
 
-## What makes it different
-
-- **Symptom first.** Playbooks start where people really start: "site is slow", "can't RDP", "build is red", not a textbook chapter.
-- **One diagnosis for everyone.** Say *"Explain that"* at any point and the session switches to owner voice without changing the diagnosis.
-- **Safe by design.** Read-only by default. Every command that changes a system is tagged `[CHANGE]` and must state a **minimum access profile** and an **undo**. Each platform has its own never-run list.
-- **Evidence, not guesses.** Works with the official MCP servers and CLIs of the platforms it covers, so the agent reads real logs and state instead of guessing from screenshots.
-- **Hardened for the AI era.** A security stop-block halts normal troubleshooting on suspected compromise, a leaked secret, or prompt injection through CI.
-- **Tested, not just written.** Every playbook ships with sanitized eval cases, including messy ones where a non-technical owner pastes a screenshot and asks "what broke?".
-- **Generic and global.** No company, hostname, internal tool or customer detail anywhere in the repo.
-
-## What's inside (v0.5)
-
-| Pillar | Folder | Playbooks | Service guides |
+| | Generic chatbot | Typical skill library | **sameroot** |
 |---|---|---|---|
-| SRE incident wrapper | `sre/` | intake and triage, active response, "is it me or my host?" | n/a |
-| Linux hosting | `linux-hosting/` | site slow, high load, server decommission | Apache, PHP-FPM, MariaDB, CloudLinux, recovery |
-| Windows hosting | `windows-hosting/` | can't RDP, server slow | IIS, SQL Server, RDS, Hyper-V, performance |
-| Cloud | `cloud/` | access denied, cost spike, VM unreachable | AWS, Azure, GCP |
-| DevOps | `devops/` | red build triage, Terraform plan review, Argo CD out of sync | CI, Terraform/OpenTofu, Kubernetes/Helm |
+| Starts from | Your question | A tool or topic | **The symptom:** alert, ticket or red build |
+| Evidence | Guesses from text | Varies | **Reads real logs and state** via CLI and official MCP servers |
+| Root cause vs symptom | Often fixes the symptom | Rarely explicit | **Decision trees and look-alike traps** in every playbook |
+| Owners and engineers | One voice | Engineer only | **Same diagnosis, two voices** |
+| Changes | Pastes commands | Pastes commands | **Read-only first.** Every change tagged with minimum access and an undo |
+| Proof | None | Rare | **Eval cases** with expected root cause and traps |
 
-The SRE layer owns the incident timeline, escalation, status updates, customer notices and RCA templates. Each domain plugs in through four hooks: `on_alert`, `on_check`, `on_stop_point` and `on_resolve`.
+---
 
-CI/CD coverage: CircleCI, Jenkins, GitHub Actions, GitLab CI. GitOps: Argo CD and Flux.
+## How it works
+
+```mermaid
+flowchart TD
+    A["Symptom: alert · ticket · red build"] --> R{"Root router"}
+    R -->|"compromise · leaked secret · prompt injection"| S["Security stop: contain first"]
+    R -->|production alert| I["SRE intake: verify · blast radius · priority"]
+    R -->|"owner: is it me or my host?"| O["Owner path"]
+    R -->|specific symptom| D
+    I --> D["Domain playbook: Linux · Windows · Cloud · DevOps"]
+    O --> D
+    D --> E["First look: read-only evidence"]
+    E --> T["Decision tree: rule out look-alikes"]
+    T --> F["Fix by access profile: [CHANGE] + undo, waits for a human"]
+    F --> V["Validate and hand off: notes · owner explanation · support request · RCA"]
+```
+
+Every domain plugs into the SRE layer through four hooks: `on_alert`, `on_check`, `on_stop_point` and `on_resolve`. The SRE layer owns the incident timeline, escalation, status updates, customer notices and RCA.
+
+---
 
 ## Quick start
 
-**Claude Code, Codex or any Agent Skills tool.** Clone the repo and open it. The root [`SKILL.md`](./SKILL.md) and [`AGENTS.md`](./AGENTS.md) route the request to the right pillar.
+**Claude Code, Codex, Cursor or any Agent Skills tool**
 
 ```bash
 git clone https://github.com/Manish-Shivade/sameroot.git
 cd sameroot
+# open your agent here, then describe the symptom or paste the output
 ```
 
-**ChatGPT, Gemini or any web chat.** Paste a ready-made prompt from a `prompts/` folder, for example:
+The root [`SKILL.md`](./SKILL.md) and [`AGENTS.md`](./AGENTS.md) route the request to the right pillar.
 
-- `linux-hosting/prompts/site-slow-owner.txt` for a site owner
-- `linux-hosting/prompts/site-slow-engineer.txt` for an engineer
-- `cloud/prompts/access-denied-aws.txt`, `devops/prompts/red-build-triage-engineer.txt`, `sre/prompts/owner-is-it-me.txt`
+**ChatGPT, Gemini or any web chat**
 
-Then paste your symptom, error or log output.
+Copy one prompt file, paste it into the chat, then paste your symptom or logs:
 
-## How a session works
+| You are | Problem | Prompt |
+|---|---|---|
+| Site owner | Site is slow | [`linux-hosting/prompts/site-slow-owner.txt`](./linux-hosting/prompts/site-slow-owner.txt) |
+| Engineer | Site is slow | [`linux-hosting/prompts/site-slow-engineer.txt`](./linux-hosting/prompts/site-slow-engineer.txt) |
+| Owner | Is it me or my host? | [`sre/prompts/owner-is-it-me.txt`](./sre/prompts/owner-is-it-me.txt) |
+| Windows owner | Can't RDP | [`windows-hosting/prompts/cant-rdp-owner.txt`](./windows-hosting/prompts/cant-rdp-owner.txt) |
+| Cloud engineer | AWS access denied | [`cloud/prompts/access-denied-aws.txt`](./cloud/prompts/access-denied-aws.txt) |
+| Developer | Build is red | [`devops/prompts/red-build-triage-owner.txt`](./devops/prompts/red-build-triage-owner.txt) |
+| On-call | Production incident | [`sre/prompts/sre-incident.txt`](./sre/prompts/sre-incident.txt) |
 
-1. **Intake.** The agent confirms what is broken, how bad it is and who is affected.
-2. **Find your stack.** It identifies the panel, provider or CI system, and your access level (owner, L1, L2, L3).
-3. **First look, read-only.** It gathers evidence with safe commands or MCP calls.
-4. **Decision tree.** It rules out the look-alikes and names the root cause, with the evidence.
-5. **Fix by profile.** It proposes the fix your access allows. Changes wait for a human.
-6. **Validate and hand off.** It verifies the fix and produces notes, a customer-ready explanation, or a support request.
+---
 
-## Repository layout
+## Coverage
 
-```text
-SKILL.md              Root router for all pillars
-AGENTS.md             Entry point for coding and ops agents
-sre/                  Incident workflow, shared rules, canonical templates, evals
-linux-hosting/        Playbooks, service guides, shared safety rules, evals
-windows-hosting/      Playbooks, service guides, shared safety rules, evals
-cloud/                Playbooks, AWS/Azure/GCP guides, shared safety rules, evals
-devops/               Playbooks, CI/Terraform/K8s guides, shared safety rules
-docs/                 Design notes for the Windows, cloud and DevOps pillars
-scripts/              build_prompts.py and validate_repo.py
-.github/workflows/    CI validation on every push and pull request
-```
+| Pillar | Playbooks | Service guides | Evals |
+|---|---|---|---|
+| **SRE** [`sre/`](./sre) | Intake and triage · Active response · Is it me or my host? | n/a | 3 |
+| **Linux hosting** [`linux-hosting/`](./linux-hosting) | Site slow · High load · Server decommission | Apache · PHP-FPM · MariaDB · CloudLinux · Recovery | 2 |
+| **Windows hosting** [`windows-hosting/`](./windows-hosting) | Can't RDP · Server slow | IIS · SQL Server · RDS · Hyper-V · Performance | 2 |
+| **Cloud** [`cloud/`](./cloud) | Access denied · Cost spike · VM unreachable | AWS · Azure · GCP | 2 |
+| **DevOps** [`devops/`](./devops) | Red build triage · Terraform plan review · Argo CD out of sync | CI · Terraform/OpenTofu · Kubernetes/Helm | 2 |
+
+Panels: cPanel, Plesk, DirectAdmin. CI: CircleCI, Jenkins, GitHub Actions, GitLab CI. GitOps: Argo CD, Flux.
+
+Every playbook has the same shape: **find your stack → first look (panel and CLI) → follow-up questions → decision tree → look-alike traps → fix by profile → stop points → validate → output.**
+
+---
 
 ## Safety model
 
-- **Read-only until access is confirmed.** The default is to look, not touch.
-- **Tagged changes.** `[CHANGE]` and `[BREAK-GLASS]` blocks always name a minimum profile and an undo.
-- **Never-run lists** per platform, in each pillar's `shared/safety.md`.
-- **Security stop-block.** Suspected compromise or a leaked secret ends normal troubleshooting and starts containment ([`sre/shared/security-stop.md`](./sre/shared/security-stop.md)).
-- **No real data in the repo.** Examples use reserved documentation IPs and `example.com`. CI rejects anything else.
+| Rule | What it means |
+|---|---|
+| **Read-only first** | Nothing changes until evidence confirms the branch and access is known. |
+| **Tagged changes** | Every `[CHANGE]` and `[BREAK-GLASS]` block states blast radius, minimum access profile and an exact undo. |
+| **Access profiles** | Owner (shared), Owner (root), L1 read-only, L2 reversible fixes, L3 changes. |
+| **Never-run lists** | Refused at every level, including L3. For example: `chmod -R 777` on web roots, disabling the firewall as a "fix", `curl … \| bash` on production, killing the database during a backup. |
+| **Security stop** | Suspected compromise, a leaked secret or prompt injection through CI ends normal troubleshooting and starts containment. See [`sre/shared/security-stop.md`](./sre/shared/security-stop.md). |
+| **No real data** | Only RFC 5737 IPs and `example.com`. CI rejects anything else. |
+
+---
+
+## Quality gates
+
+Every push runs [`scripts/validate_repo.py`](./scripts/validate_repo.py) in CI. It checks:
+
+- every playbook has all required sections and all four SRE hooks
+- every `[CHANGE]` block has a minimum profile and an undo
+- every service guide has a source and an `Updated:` date
+- every eval case has outputs, an expected root cause and an owner run
+- no real IPs or hostnames anywhere
+- generated prompts match their sources
+
+```bash
+python3 scripts/build_prompts.py   # regenerate copy-paste prompts (never edit */prompts/ by hand)
+python3 scripts/validate_repo.py   # run the same checks as CI
+```
+
+---
 
 ## Roadmap
 
-`v0.5` is a pilot. Planned, not yet built:
+`v0.5` is a working pilot. Next:
 
-- An automated find-and-fix flow: scanners feed one ranked list, the agent reproduces a bug, patches it, verifies, and opens a pull request for a person to merge.
-- Open-source recipes for reviews teams usually pay for (account review, architecture review, security scanning, cost checks), with honest notes on what still needs a paid plan.
-- More playbooks and eval cases per pillar.
+- [ ] **Find and fix:** scanners feed one ranked list; the agent reproduces, patches, verifies and opens a PR for a person to merge
+- [ ] **Paid capability, open recipe:** account reviews, architecture reviews, security scanning and cost checks rebuilt from free provider features and open-source tools
+- [ ] **Securing AI in CI:** playbooks for prompt injection into CI agents and exposed agent secrets
+- [ ] More playbooks per pillar: disk full, mail queue, SSL, DNS, state lock, CrashLoopBackOff, quota hit
+- [ ] 2–3 eval cases per playbook, plus an eval runner
 
-## Validate locally
+Design notes for the next pillars are in [`docs/`](./docs).
 
-```bash
-python3 scripts/build_prompts.py   # regenerate the copy-paste prompts
-python3 scripts/validate_repo.py   # structure, safety tags, links, sanitization, prompt freshness
-```
-
-Never edit files in `*/prompts/` by hand. They are generated.
+---
 
 ## Contributing
 
-Playbooks, guides and eval cases are welcome. Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) first. The short version: stay generic, respect the layer ownership, tag every change with a minimum profile and an undo, and ship sanitized evals.
+Playbooks, service guides and eval cases are welcome. Read [`CONTRIBUTING.md`](./CONTRIBUTING.md). In short: stay generic, respect layer ownership, tag every change with a minimum profile and an undo, and ship sanitized evals.
+
+If this saves you a 3 a.m. guess, a ⭐ helps others find it.
 
 ## License
 
