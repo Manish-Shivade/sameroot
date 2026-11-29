@@ -1,0 +1,28 @@
+=== pwd & identity ===
+/repo/infra/envs/prod
+Active account: prod-account (example-prod)
+
+=== terraform show -no-color tfplan.binary ===
+Terraform will perform the following actions:
+
+  # module.orders_db.aws_db_instance.primary must be replaced
+-/+ resource "aws_db_instance" "primary" {
+      ~ identifier          = "orders-prod-db" -> "orders-prod-db-v2" # forces replacement
+        engine              = "postgres"
+        engine_version      = "16.3"
+        storage_encrypted   = true
+    }
+
+  # module.orders_db.aws_security_group_rule.allow_app will be updated in-place
+  ~ resource "aws_security_group_rule" "allow_app" {
+      ~ cidr_blocks = ["10.20.0.0/16"] -> ["10.20.0.0/16", "10.21.0.0/16"]
+    }
+
+Plan: 1 to add, 1 to change, 1 to destroy.
+
+=== grep -rn "prevent_destroy" modules/orders_db/ ===
+modules/orders_db/variables.tf:14:variable "prevent_destroy" {
+modules/orders_db/variables.tf:15:  type    = bool
+modules/orders_db/variables.tf:16:  default = true
+modules/orders_db/variables.tf:17:}
+(no matches in main.tf)

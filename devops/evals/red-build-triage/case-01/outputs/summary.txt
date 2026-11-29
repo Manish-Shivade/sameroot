@@ -1,0 +1,21 @@
+=== gh run list --limit 5 (service-api, main) ===
+STATUS  TITLE                        WORKFLOW        BRANCH  EVENT  ID
+X       Bump checkout-sdk to 2.4.1   Build & Push    main    push   99412031
+V       Fix cart rounding            Build & Push    main    push   99408812
+
+=== gh run view 99412031 --log-failed ===
+[step: install-deps]
+npm ERR! code E404
+npm ERR! 404 Not Found - GET https://registry.example.com/@internal/checkout-sdk/-/checkout-sdk-2.4.1.tgz
+npm ERR! 404  '@internal/checkout-sdk@2.4.1' is not in this registry.
+
+[step: debug-env (ran on failure)]
++ env
+REGISTRY_TOKEN=tok_example_redacted_9f8a7b6c5d4e
+DEPLOY_HOST=198.51.100.42
+CI=true
+
+=== Upstream repo: checkout-sdk (gh run list --limit 2) ===
+STATUS  TITLE                WORKFLOW       BRANCH  EVENT  ID
+X       Release 2.4.1        Publish SDK    main    tag    88310499
+V       Release 2.4.0        Publish SDK    main    tag    88290110

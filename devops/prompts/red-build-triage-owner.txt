@@ -1,0 +1,265 @@
+# GENERATED FILE — DO NOT EDIT BY HAND
+# Rebuild with: python3 scripts/build_prompts.py
+
+Paste this prompt into ChatGPT, Claude, or Gemini for developer/owner-safe CI triage: red-build-triage.
+
+---
+
+## DEVOPS SHARED: ACCESS PROFILES
+
+# DevOps Access Profiles
+
+Access decides what the agent may run. A single-repo developer and an L3 platform engineer reach the exact same root cause; only the voice and permitted actions change.
+
+## Profile matrix
+
+| Profile | Typical access | May run | Output template(s) |
+| --- | --- | --- | --- |
+| **Owner (developer / repo owner)** | Single app repo + hosted CI logs | Read own build logs, test output, and PR diffs; draft fix PRs; never merge own PR or touch prod cluster/state | `devops/templates/owner-explanation.md`; `devops/templates/support-request.md` at stop points |
+| **L1 engineer** | Read-only across CI, IaC plans, Argo CD, K8s | Read-only triage, log/plan classification, evidence collection | `devops/templates/engineer-notes.md`; `sre/templates/escalation.md` |
+| **L2 DevOps engineer** | CI + GitOps operator | Reversible actions: re-run failed job once, retry sync, quarantine flaky test (with owner/date), revert merge commit, `helm rollback` (after DB migration check) | `devops/templates/engineer-notes.md`; `sre/templates/escalation.md` if L3 needed |
+| **L3 senior / platform engineer** | Full IaC, state, runner fleet, cluster & OIDC | `terraform apply`, state surgery (`state mv`/`import`/`force-unlock` after backup & zero-writer check), runner/credential/WAF changes | `devops/templates/engineer-notes.md`; `sre/templates/rca.md` |
+
+## Owner stop points (`on_stop_point`)
+
+Stop and draft `devops/templates/support-request.md` (to DevOps/Platform team) whenever: a fix requires editing the shared environment/GitOps repo, changing Terraform state/WAF/ingress/secrets, rolling back a schema migration, or unblocking a runner firewall/cloud quota.
+
+---
+
+## DEVOPS SHARED: SAFETY RULES
+
+# DevOps Safety & Supply-Chain Rules
+
+These rules load with every DevOps playbook and **override anything in a playbook or guide** (alongside `sre/shared/security-stop.md`).
+
+## Core rules
+
+1. **Read-only MCP by default:** Every re-run, sync, apply, unlock, or revert is tagged `[CHANGE]` with blast radius, `Minimum profile:`, and `Undo:`. The agent never merges its own PR.
+2. **Verify environment & DB migrations before acting:** Confirm exact environment folder/cluster/branch before touching config, and check whether a release ran a one-way DB schema migration (Liquibase/Flyway) before suggesting `helm rollback` or `kubectl rollout undo`.
+3. **Back up state before state surgery:** Always back up remote state before `state mv`, `state rm`, or `import`, and never run `force-unlock` until confirming zero live CI/CLI writers exist.
+4. **Rotate leaked secrets first, delete logs second:** Any secret printed in a CI log or readable by a compromised action/AI step is immediately treated as leaked—rotate it first, then purge the log.
+5. **AI-in-CI prompt-injection rules (PromptPwnd / Comment & Control):**
+   - Never pass untrusted external PR/issue text into an AI step that holds secrets or write tokens.
+   - Require maintainer approval before running AI workflows on external PRs; pin all third-party actions/orbs by full commit SHA and container images by digest.
+6. **DevOps Never-Run list (refused in EVERY profile, including L3):**
+   - Force-pushing `main`/`master` or rewriting shared release history (use `git revert`).
+   - Running `terraform apply -auto-approve` locally, or applying a plan without inspecting every `# forces replacement` and `destroy` line.
+   - Hand-editing `.tfstate` files or committing secrets/tokens into `values.yaml`, `.tfvars`, or CI YAML.
+   - Disabling security/quality gates (`zizmor`, `tfsec`, `Checkov`, `Sonar`, unit tests) indefinitely to get a green build.
+   - Scaling production workloads to `0` replicas or running `helm uninstall` / `terraform destroy` without explicit L3 approval and verified backup.
+
+---
+
+## DEVOPS SHARED: CROSS-LAYER CORRELATION
+
+# DevOps Cross-Layer Correlation (Cause Chains)
+
+Never fix the last red line in a log or restart a healthy pod without checking upstream causes first.
+
+| Observed symptom | Downstream victim (often blamed) | Check these upstream causes first |
+| --- | --- | --- |
+| **Downstream CI build red** | App repo build | 1. **Upstream package/chart publish failed** (re-running downstream wastes time—fix the upstream repo first).<br>2. **Stale cache key, unpinned dependency, or expired private registry token** (e.g., CodeArtifact 12h login expiry).<br>3. **Stale branch merged by mistake** (check `git log` merge history before blaming CI). |
+| **Deploy green, live site still old** | App code / K8s | 1. **CDN / CloudFront cache not invalidated** after deploy.<br>2. **Build-time baked SPA config** (editing Helm `values.yaml` has no effect if vars were baked at `docker build`).<br>3. **Deploy job skipped by branch/tag filter** or targeted the wrong environment folder. |
+| **Pod `CrashLoopBackOff` / never `Ready`** | App container | 1. **Startup-blocking DB migration** (Liquibase/Flyway failure or bad `NOT NULL` change).<br>2. **Central config server down or wrong profile** (e.g., Spring Cloud Config unreachable).<br>3. **Missing secret / expired IRSA or OIDC trust** or **OOMKilled** (missing/too-low memory limit). |
+| **Pod `1/1 Ready` but users get 500/504** | Ingress / Frontend | 1. **Shallow readiness probe** (checks only Nginx `/ready`, not upstream backend/DB).<br>2. **Ingress/ALB annotation, cert ARN, or WAF IP allowlist mismatch** between platform IaC and environment Helm repo. |
+| **CI deploy cannot reach target server** | CI pipeline | **Server firewall blocking CI runner IP ranges** (hand off to `linux-hosting/` or switch to self-hosted runner). |
+
+---
+
+## ACTIVE DEVOPS GUIDE (CI)
+
+# CI/CD Platforms Guide
+
+Based on: GitHub Actions, GitLab CI, CircleCI, and Jenkins official documentation (2026)
+Updated: 2026-11-28
+
+## Identity
+
+| Platform | Config file | Execution unit | Auth / secrets | Official MCP / CLI |
+|---|---|---|---|---|
+| **GitHub Actions** | `.github/workflows/*.yml` | Workflow → Job → Step | OIDC (`id-token: write`), repo/env secrets | GitHub MCP (read-only), `gh` |
+| **GitLab CI** | `.gitlab-ci.yml` | Pipeline → Stage → Job | OIDC (`id_tokens`), CI/CD masked variables | GitLab MCP (read-only), `glab` |
+| **CircleCI** | `.circleci/config.yml` | Workflow → Job → Step | Contexts, OIDC v2, project env vars | CircleCI MCP (read-only), `circleci` |
+| **Jenkins** | `Jenkinsfile` (Declarative/Scripted) | Pipeline → Stage → Step | Jenkins Credentials store, agent labels | Jenkins MCP / read-only REST API |
+
+## Health checks
+
+Read-only verification across platforms:
+
+| Check | GitHub Actions | GitLab CI | CircleCI | Jenkins |
+|---|---|---|---|---|
+| Recent runs | `gh run list --limit 10` | `glab ci list` | `circleci workflow list` | Job build history UI / API |
+| Failed log | `gh run view <ID> --log-failed` | `glab ci trace <JOB_ID>` | CircleCI UI / MCP job log | `.../consoleText` |
+| Runner health | Settings → Actions → Runners | Admin/Project → Runners | Self-hosted runner inventory | Manage Jenkins → Nodes |
+| Config lint | `actionlint` (local) | `glab ci lint` | `circleci config validate` | Declarative Linter API |
+
+## Common failures
+
+- **Upstream publish cascade:** Downstream build fails `404`/`401` fetching an internal library, base image, or Helm chart whose producer pipeline failed earlier.
+- **Expired credentials / broken OIDC:** Static PATs, deploy keys, or cloud IAM role trust policies expire silently; prefer short-lived OIDC federation over static keys.
+- **Unpinned third-party actions, orbs, or scanners:** Floating tags (`@v2`, `:latest`) introduce breaking changes or supply-chain hijacks; pin actions by full 40-char commit SHA and container images by `@sha256:...` digest.
+- **Build-time vs runtime config mismatch:** Frontend SPAs bake `ARG` values during `docker build`; building with dev args and promoting to prod routes prod traffic to dev backends.
+- **Self-hosted runner drift / firewall drops:** Runner disk fills with dangling Docker layers, or runner egress IPs are blocked by target firewalls/security groups.
+
+## Pain points
+
+- **Secret leakage in debug logs:** Enabling `set -x` or dumping `env` prints tokens into CI logs. Always rotate/revoke the credential *first*, then delete the log—never treat log deletion as containment.
+- **AI-in-CI prompt injection (PromptPwnd / Comment & Control):** Untrusted external PR titles, commit messages, or issue comments fed into an AI CI step with write tokens or secrets can exfiltrate credentials or modify code. Keep AI triage steps read-only and secret-free on untrusted forks/PRs.
+- **Three-repo handoff blind spots:** App repos build images/charts, environment repos bump `Chart.yaml`/`values.yaml` (often auto-deploying on `main` without approval), and platform repos manage clusters/VPCs. Always verify which repo owns the failing stage.
+
+## Version notes
+
+- **Supply-chain hardening (2025–2026):** Mutable tag hijacks (such as the Trivy `v0.69.4` / CVE-2026-33634 supply-chain compromise) reinforced strict SHA pinning for all GitHub Actions, CircleCI orbs, and security scanners, plus egress restrictions on build runners.
+- **OIDC federation:** GitHub Actions, GitLab CI, and CircleCI all support native OIDC tokens for AWS/Azure/GCP; flag long-lived static cloud keys in CI as a high-priority remediation item.
+
+## References
+
+- GitHub Actions documentation: `https://docs.github.com/en/actions`
+- GitLab CI/CD documentation: `https://docs.gitlab.com/ee/ci/`
+- CircleCI documentation: `https://circleci.com/docs/`
+- Jenkins Pipeline documentation: `https://www.jenkins.io/doc/book/pipeline/`
+
+---
+
+# Security Stop-Block (Always Loaded)
+
+If a responder suspects compromise (**rootkit, unknown root process, web shell, unexpected user/SSH key, ransomware, or outbound DDoS/spam/scanning**), normal SRE and hosting playbooks **stop immediately** and these 6 rules override everything:
+
+1. **Do NOT reboot, wipe, or reinstall.** Volatile memory and active processes are forensic evidence.
+2. **Preserve evidence first.** Capture process list, network connections, recent logins, and key logs to a safe read-only location; take a VM snapshot if available.
+3. **Stop using potentially compromised credentials.** Do not keep logging in with shared or suspect root/panel passwords.
+4. **Contain outbound attacks via network isolation.** If the server is actively attacking others (spam, DDoS, scanning), isolate it at the network/hypervisor level with Security or L3 approval—do not leave it attacking and do not reboot it.
+5. **Move to a restricted channel.** Never post hostnames, IPs, IOCs, or credentials in public/general Slack or ticket threads.
+6. **Escalate immediately to Security / L3.** Never send unconfirmed breach details to customers.
+
+---
+
+## ACTIVE PLAYBOOK
+
+# Red Build Triage
+
+Applies to: alert
+Tested on: GitHub Actions, GitLab CI, CircleCI, Jenkins (2026-11)
+
+Diagnose a failed CI/CD pipeline or broken deployment build without guessing, rerunning blindly, or leaking secrets from debug logs.
+
+> **SRE hooks:** Call `on_alert` on arrival if a red build blocks a production hotfix or release. Call `on_check` after reading the failed job logs. Call `on_stop_point` on secret exposure, supply-chain tampering, or runner compromise. Call `on_resolve` once the pipeline passes green on a verified commit.
+
+## Find your stack
+
+Identify four things before inspecting logs:
+1. **CI platform:** GitHub Actions, GitLab CI, CircleCI, or Jenkins (see [CI Guide](../../guides/ci/guide.md)).
+2. **Repo role in the three-repo model:** App repo (builds container/chart), Environment/GitOps repo (promotes versions/config), or Platform IaC repo.
+3. **Trigger:** PR/MR check, merge to `main`, release tag, or scheduled nightly job.
+4. **Upstream dependency:** Does this build consume an internal package, base image, or Helm chart published by another pipeline?
+
+## First look: in the control panel
+
+Read-only checks in the CI web UI:
+1. Open the **first** failed job in the DAG (not a downstream job cancelled by `needs:` / `requires:`).
+2. Compare the failing commit SHA against the last green run's commit SHA and workflow/pipeline file diff.
+3. Check whether the runner/agent pool changed (image tag, OS version, ephemeral vs self-hosted runner).
+4. Inspect artifact/cache hit status and whether a third-party action, orb, or plugin version changed since the last green build.
+5. Check the CI platform status page for runner or registry outages.
+
+## First look: MCP and CLI
+
+Use read-only MCP tools first (`github`, `gitlab`, `circleci`, or `jenkins` MCP in read-only mode) or read-only CLI fallbacks:
+
+```bash
+# GitHub Actions (read-only)
+gh run list --limit 10
+gh run view <RUN_ID> --log-failed
+
+# GitLab CI (read-only)
+glab ci list --per-page 10
+glab ci trace <JOB_ID>
+
+# CircleCI (read-only)
+circleci workflow list
+# Inspect failed job logs via CircleCI MCP or API GET
+
+# Jenkins (read-only)
+# Fetch consoleText for the failed build number via Jenkins MCP or read-only API
+```
+
+Check for **upstream failures** before editing the failing repo:
+- Look for `401 Unauthorized`, `403 Forbidden`, `404 Not Found` on private package/container registries, or `ETIMEDOUT` to internal hosts.
+- Check if a secret or token was printed in stdout/stderr (if yes, stop and trigger `on_stop_point` immediately — rotate first, delete logs second).
+
+## Follow-up questions
+
+Ask only what the logs do not already answer:
+- Did anything change outside this repo (expired PAT/deploy key, upstream library publish failure, firewall/NAT IP change on self-hosted runners)?
+- Is this build blocking a P1/P2 hotfix, or is it a standard feature PR?
+- Are you on a self-hosted runner inside a private VPC, or a hosted SaaS runner?
+
+## Decision tree
+
+1. **Secret or credential printed in build log?**
+   - **STOP** (`on_stop_point`). Do not rerun or just delete logs. Rotate/revoke the exposed credential immediately, then purge logs and fix the masking/script.
+2. **Upstream package, base image, or chart missing (`404`) or failed to publish?**
+   - Trace upstream to the producer pipeline first. Do not pin stale workarounds in downstream repos unless mitigating a P1 hotfix.
+3. **Failure happens before user code runs (checkout, auth, registry login, runner timeout)?**
+   - Check expired tokens/OIDC trust policies, runner disk/memory exhaustion, or firewall allowlist drift (self-hosted runner egress IP or GitHub/CircleCI IP range blocked).
+4. **Security/supply-chain scanner or action/orb fails unexpectedly after an unpinned tag update?**
+   - Verify the action/orb/scanner version and commit SHA. Check for upstream supply-chain advisories (e.g., mutable tag hijack) before rerunning with secrets attached.
+5. **Failure is in build/compile/test/lint step on a new commit?**
+   - Isolate deterministic code/test regression vs flaky test vs dependency drift (unpinned lockfile or base image tag).
+   - Check if frontend build-time `ARG` env vars are missing or pointing to the wrong environment (baked config trap).
+6. **Self-hosted runner or Jenkins agent itself is unhealthy (disk full, Docker daemon dead, OOM)?**
+   - Hand off host-level recovery to `linux-hosting/` or `windows-hosting/` playbooks.
+
+## Look-alike traps
+
+- **Downstream cascade masquerading as an app bug:** Service B fails `npm ci` / `mvn package` / `docker build` because upstream Service A's publish job failed 10 minutes earlier. Always check upstream publish jobs first.
+- **Blind rerun hiding a real regression or secret leak:** Clicking "Rerun failed jobs" without reading the log wastes runner minutes and can re-trigger destructive or leaking steps.
+- **Unpinned `:latest` or mutable tag drift:** A workflow that passed yesterday with zero code changes breaks today because a base image, GitHub Action (`@v2` instead of full 40-char SHA), or CircleCI orb shifted upstream.
+- **Baked build-time config mismatch:** A frontend Docker build succeeds with dev `ARG` values baked in, or fails in prod because a build-time variable was only added to runtime Helm `values.yaml`.
+- **Firewall blocking CI runner:** Build fails on `curl`/`ssh`/registry push with `connection timed out` — looks like a dead target server, but the runner's egress IP was dropped from the target firewall/WAF/security group.
+- **AI-in-CI prompt injection:** An external PR title, comment, or issue body manipulates an AI triage/review step in CI into exfiltrating secrets or running shell commands. Never pass untrusted PR text into an AI step that holds write tokens or secrets.
+
+## Fix by profile
+
+### Owner / Developer (read-only on prod CI config; PR write on app repo)
+- Fix deterministic code, test, or lockfile regressions on the feature branch and push a new commit.
+- Never disable tests, linters, or security scans just to turn a PR green.
+
+### L1 / L2 (CI pipeline & runner triage)
+`[CHANGE]` **Pin mutable action, orb, or base image to a verified digest/SHA via PR**
+- Minimum profile: L1 (PR to repo; requires code-owner review on protected `main`)
+- Action: Replace floating tags (`@v1`, `:latest`) with the verified 40-char commit SHA or `image@sha256:...` digest in the workflow/Dockerfile PR.
+- Undo: Revert the PR commit (`git revert <SHA>`) and push to restore the previous reference.
+
+`[CHANGE]` **Rotate expired CI OIDC/token or update runner egress allowlist**
+- Minimum profile: L2 (secrets/IAM or firewall admin)
+- Action: Issue a fresh short-lived OIDC trust or scoped token in the secret store (never commit to git), then trigger a single verification run.
+- Undo: Restore the previous valid secret version in the secret manager if the new credential lacks a required scope (only if the old credential was not leaked).
+
+### L3 (Emergency hotfix bypass / supply-chain incident)
+`[CHANGE][BREAK-GLASS]` **Quarantine compromised runner or disable affected workflow**
+- Minimum profile: L3 (with SRE `on_stop_point` logged)
+- Action: Disable the compromised workflow/runner token, revoke all secrets accessible to that environment, and preserve logs for forensics.
+- Undo: Re-enable the workflow only after rotating credentials, pinning all third-party actions/images by SHA/digest, and verifying on an isolated staging run.
+
+## Stop points
+
+Trigger `on_stop_point` and escalate immediately if:
+- Any secret, API key, private key, or cloud credential appeared in build logs or artifacts (rotate first, delete logs second).
+- A third-party action, orb, or scanner shows signs of supply-chain compromise or unexpected outbound network calls.
+- Someone asks to force-push `main`, bypass branch protection, or disable security/quality gates on production.
+- An AI step inside CI was triggered by untrusted external PR/issue text with write tokens or secrets mounted.
+
+## Validate
+
+1. Confirm the failing job passes green on the exact target commit SHA (not a skipped check).
+2. Confirm no secrets appear in the new run's logs or uploaded artifacts.
+3. Confirm the produced artifact/container image carries the expected tag/digest and environment build args.
+4. Record the root cause and fix link, then call `on_resolve`.
+
+## Output
+
+Use the matching template:
+- Internal notes: [Engineer Notes](../../templates/engineer-notes.md)
+- Developer/owner update: [Owner Explanation](../../templates/owner-explanation.md)
+- Escalation or post-incident review: canonical `sre/templates/escalation.md` or `sre/templates/rca.md`

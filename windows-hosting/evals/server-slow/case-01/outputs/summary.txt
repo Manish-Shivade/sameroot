@@ -1,0 +1,33 @@
+=== OS & Memory ===
+ProductName    : Windows Server 2022 Standard
+CurrentBuild   : 20348
+TotalGB : 16.00
+FreeGB  : 0.24
+
+=== Top Processes by RAM ===
+Name       Id   RAM_MB    CPU
+----       --   ------    ---
+sqlservr 2140  14120.5  48210
+w3wp     4912    285.4    142
+dns      1420     64.2     19
+
+=== Disk Free Space ===
+Name FreeGB
+---- ------
+C     28.40
+
+=== SQL Server max server memory ===
+name                     value_in_use
+----                     ------------
+max server memory (MB)   2147483647
+
+=== IIS App Pools ===
+Name                  State
+----                  -----
+DefaultAppPool        Started
+example.com(domain)   Stopped
+
+=== System Log (Microsoft-Windows-WAS) ===
+TimeCreated          Id   Message
+-----------          --   -------
+2026-11-28 14:10:02  5002 Application pool 'example.com(domain)' is being automatically disabled due to a series of failures in the process(es) serving that application pool.

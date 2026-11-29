@@ -1,0 +1,12 @@
+=== Cost Explorer Daily Breakdown (All Regions) ===
+2026-11-28 | us-east-1      | Amazon EC2 | $142.10  (normal baseline)
+2026-11-29 | us-east-1      | Amazon EC2 | $144.80  (normal baseline)
+2026-11-29 | ap-southeast-3 | Amazon EC2 | $3,890.40 (SPIKE — unused region!)
+
+=== CloudTrail Lookup (ap-southeast-3) ===
+EventTime: 2026-11-29T01:40:12Z
+EventName: RunInstances
+AwsRegion: ap-southeast-3
+SourceIPAddress: 198.51.100.88
+UserIdentity: IAMUser/ci-legacy-bot (AccessKeyId: AKIAEXAMPLEKEY00001)
+RequestParameters: instanceType=p4d.24xlarge, maxCount=8

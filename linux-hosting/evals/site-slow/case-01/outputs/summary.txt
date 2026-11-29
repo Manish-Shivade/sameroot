@@ -1,0 +1,27 @@
+=== curl timing (origin) ===
+dns:0.012s connect:0.018s tls:0.041s ttfb:14.820s total:14.910s code:200
+
+=== static file curl (/robots.txt) ===
+dns:0.010s connect:0.015s tls:0.038s ttfb:0.045s total:0.047s code:200
+
+=== uptime & vmstat ===
+14:05:11 up 42 days,  6:12,  1 user,  load average: 1.85, 1.62, 1.20
+procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st
+ 2  0      0  6210M   412M  4820M    0    0     4    18  410  890 12  3 83  2  0
+
+=== /opt/cpanel/ea-php82/root/usr/var/log/php-fpm/error.log (tail) ===
+[28-Nov-2026 14:04:12] WARNING: [pool example_com] server reached max_children setting (5), consider raising it
+[28-Nov-2026 14:04:39] WARNING: [pool example_com] server reached max_children setting (5), consider raising it
+
+=== mysqladmin processlist ===
++-----+----------+-----------+------------+---------+------+------------------------------+------------------------------------------------------------------+
+| Id  | User     | Host      | db         | Command | Time | State                        | Info                                                             |
++-----+----------+-----------+------------+---------+------+------------------------------+------------------------------------------------------------------+
+| 412 | acct01_db| localhost | acct01_wp  | Query   | 48   | Sending data                 | SELECT * FROM wp_custom_logs WHERE created_at < '2026-01-01'     |
+| 415 | acct01_db| localhost | acct01_wp  | Query   | 41   | Waiting for table level lock | UPDATE wp_custom_logs SET status='ok' WHERE id=99120             |
+| 416 | acct01_db| localhost | acct01_wp  | Query   | 39   | Waiting for table level lock | INSERT INTO wp_custom_logs (msg) VALUES ('checkout')             |
+| 417 | acct01_db| localhost | acct01_wp  | Query   | 35   | Waiting for table level lock | INSERT INTO wp_custom_logs (msg) VALUES ('checkout')             |
+| 418 | acct01_db| localhost | acct01_wp  | Query   | 28   | Waiting for table level lock | INSERT INTO wp_custom_logs (msg) VALUES ('checkout')             |
+| 419 | acct01_db| localhost | acct01_wp  | Query   | 19   | Waiting for table level lock | INSERT INTO wp_custom_logs (msg) VALUES ('checkout')             |
++-----+----------+-----------+------------+---------+------+------------------------------+------------------------------------------------------------------+

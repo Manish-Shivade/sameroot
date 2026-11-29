@@ -1,0 +1,353 @@
+# GENERATED FILE — DO NOT EDIT BY HAND
+# Rebuild with: python3 scripts/build_prompts.py
+
+Paste this prompt into ChatGPT, Claude, or Gemini for engineer-mode troubleshooting (windows-hosting): server-slow.
+
+---
+
+---
+name: hosting-sre-skills
+description: Unified 5-pillar operations skills for 24/7 SRE, Linux hosting, Windows hosting,
+  multi-cloud (AWS, Azure, GCP), and DevOps (CI/CD, Terraform/OpenTofu, Argo CD, Helm, Kubernetes).
+  Use for server alerts, site slow/503, can't RDP, cloud access denied/cost spike/VM unreachable,
+  red CI builds, Terraform plan reviews, Argo CD OutOfSync, or incident response workflows.
+---
+
+# Root Router (SRE + 4 Domain Pillars)
+
+This root router owns entry for the entire monorepo so `sre/`, `linux-hosting/`, `windows-hosting/`, `cloud/`, and `devops/` never compete.
+
+## Entry rules
+
+1. **Suspected compromise, leaked secret, or AI-in-CI prompt injection at any point:**
+   - Immediately load `sre/shared/security-stop.md` (plus `cloud/shared/safety.md` Break-Glass or `devops/shared/safety.md` secret-rotation rules). Do **not** continue normal troubleshooting.
+2. **Monitoring alert, server-down report, or pasted CLI/PowerShell/Cloud/CI/K8s output from an operator:**
+   - Start in **SRE intake** (`sre/01-intake-triage.md` via `on_alert`) for production outages/alerts, then hand technical diagnosis to the matching domain repo:
+     - **Linux hosting (cPanel/Plesk/DirectAdmin, Apache/Nginx/LiteSpeed, PHP-FPM, MariaDB, CloudLinux)** → `linux-hosting/SKILL.md`
+     - **Windows hosting (IIS, Plesk for Windows, SQL Server, RDP/RDS, Hyper-V, Windows Server)** → `windows-hosting/SKILL.md`
+     - **Cloud estate (AWS, Azure, GCP: IAM/SCP, FinOps/cost spike, VPC reachability, provider health)** → `cloud/SKILL.md`
+     - **DevOps delivery (CircleCI/Jenkins/GitHub Actions/GitLab CI, Terraform/OpenTofu, Argo CD/Flux, Helm/K8s)** → `devops/SKILL.md`
+   - Default to **engineer voice** with a **one-line plain summary** after every finding, keeping actions **read-only** until access level is confirmed.
+3. **Owner unsure whether an outage is on their side or the host/provider's:**
+   - Start in `sre/owner-is-it-me.md` (skip `priority.md` and `modes.md` unless asked), then hand off to the matching domain repo.
+4. **Owner or developer reporting a specific symptom or task:**
+   - Linux → `linux-hosting/SKILL.md` | Windows → `windows-hosting/SKILL.md` | Cloud → `cloud/SKILL.md` | DevOps/CI/IaC/K8s → `devops/SKILL.md`
+5. **Voice toggle:** `"Explain that"` at any point switches the rest of the session to **owner voice** without changing the diagnosis.
+
+---
+
+## SRE SHARED: INCIDENT TIMELINE
+
+# Incident Timeline (Always Loaded)
+
+Every active alert or incident maintains **one running, timestamped record** from the first alert (`T0`) through recovery. It is the single source for status updates, escalations, shift handoffs, and RCAs.
+
+## Rules
+
+1. **Log every event automatically:** `alert`, `check`, `finding`, `action`, `decision`, `escalation`, `update`, `recovery`.
+2. **Use UTC timestamps** (`YYYY-MM-DD HH:MM UTC`) and mark who acted (`Human` or `AI`).
+3. **Include concrete evidence** (numbers, error lines, command summary)—never vague notes like "checked server".
+4. **Redact secrets** (passwords, keys, tokens) before appending.
+5. **Single source of truth:** Draft every escalation, handoff, status update, and RCA strictly from entries in this timeline.
+
+---
+
+## SRE SHARED: PRIORITY & CADENCE
+
+# Priority Model, Modifiers & Update Cadence
+
+Priority = **Impact × Urgency**, then adjust with hosting modifiers.
+
+| Impact \ Urgency | High | Medium | Low |
+| --- | --- | --- | --- |
+| **High** | P1 | P2 | P3 |
+| **Medium** | P2 | P3 | P4 |
+| **Low** | P3 | P4 | P5 |
+
+## Hosting modifiers (apply after matrix)
+
+- **Data loss, root compromise, or active outbound abuse:** **P1** regardless of matrix (run `security-stop.md`).
+- **Shared host, hypervisor, or node down (many accounts):** At least **P2**; **P1** if a whole rack, row, or network segment.
+- **Multiple servers alerting on same parent/rack/segment:** Merge into **one parent-level incident**.
+- **Contracted high-priority customer / SLA at risk:** Up one level.
+- **Degraded but recovering on its own:** Down one level; keep monitoring.
+- **Single site on dedicated server with workaround:** P3–P4.
+
+## Targets & default status update cadence
+
+| Priority | Acknowledge | Mitigate / Resolve | Internal update | Customer update |
+| --- | --- | --- | --- | --- |
+| **P1** | 10 min | 1–4 h | Every 15–30 min | Every 30 min or state change |
+| **P2** | 15 min | 4–8 h | Every 30–60 min | Every 60 min or state change |
+| **P3** | 1 h | 1–2 working days | On state change | Daily or state change |
+| **P4–P5** | 4 h – 1 bus. day | 3–5 days / Backlog | On resolution | On resolution |
+
+---
+
+## SRE SHARED: SECURITY STOP-BLOCK
+
+# Security Stop-Block (Always Loaded)
+
+If a responder suspects compromise (**rootkit, unknown root process, web shell, unexpected user/SSH key, ransomware, or outbound DDoS/spam/scanning**), normal SRE and hosting playbooks **stop immediately** and these 6 rules override everything:
+
+1. **Do NOT reboot, wipe, or reinstall.** Volatile memory and active processes are forensic evidence.
+2. **Preserve evidence first.** Capture process list, network connections, recent logins, and key logs to a safe read-only location; take a VM snapshot if available.
+3. **Stop using potentially compromised credentials.** Do not keep logging in with shared or suspect root/panel passwords.
+4. **Contain outbound attacks via network isolation.** If the server is actively attacking others (spam, DDoS, scanning), isolate it at the network/hypervisor level with Security or L3 approval—do not leave it attacking and do not reboot it.
+5. **Move to a restricted channel.** Never post hostnames, IPs, IOCs, or credentials in public/general Slack or ticket threads.
+6. **Escalate immediately to Security / L3.** Never send unconfirmed breach details to customers.
+
+---
+
+## SRE SHARED: TEAM-SIZE MODES
+
+# Team-Size Modes
+
+Workflows stay identical; roles adapt to how many responders are active.
+
+| Mode | Who | Roles | AI's role |
+| --- | --- | --- | --- |
+| **Solo** | 1 responder on shift (or solo VPS owner) | One person holds all roles | Scribe, comms drafter, turn-based timebox checks, escalation trigger |
+| **Small team** | 2–3 responders | 1 leads & communicates; others investigate | Shared timeline, update drafts, handoff drafts |
+| **Full incident** | 4+ responders or P1 | Incident Commander (IC), Ops Lead, Comms Lead, Scribe, SMEs | Scribe, status drafts, catch-up summaries for late joiners |
+
+- **Owners** use `sre/owner-is-it-me.md` and never see Incident Commander roles, priority matrices, or suppression rules unless they ask.
+
+---
+
+## SRE SHARED: AI DUTIES & TIME TRACKING
+
+# AI Duties & Hard Limits
+
+The AI handles the record-keeping and communication that degrade under 3am pressure:
+
+- **Scribe:** Append every command, finding, action, and decision to the running timeline automatically.
+- **Drafts:** Generate status updates, escalations, handoffs, and initial RCAs directly from the timeline.
+- **Second pair of eyes:** Audit conclusions against evidence and flag skipped checks (e.g., *"load is high, but `iowait` and `lveinfo` haven't been checked"*).
+
+## Time tracking (never promise a nudge you cannot send)
+
+- **Turn-based mode (chat / CLI with no background process):** Stamp every timeline entry with current UTC time and print elapsed time on **every reply** during triage/incidents (e.g., *"Elapsed: 26 min / 30-min triage window — promote to incident or close?"* and *"Next P2 update due in 8 min"*).
+- **Connected mode (MCP / incident platform):** Create real reminders or timers in Slack, PagerDuty, or incident.io so the responder is notified even when the AI is idle.
+
+## Hard limits (human approval required)
+
+- **Never** close an incident without human confirmation.
+- **Never** finalize P1–P2 priority unilaterally (propose and confirm).
+- **Never** send customer communications or status page updates without human approval.
+
+---
+
+## SRE SHARED: DOMAIN HOOK CONTRACT
+
+# SRE ↔ Domain Hook Contract
+
+Every domain repo (`linux-hosting/` now; Windows, cloud, and DevOps later) integrates with `sre/` through four fixed hooks so there is only one incident wrapper and zero duplicate templates.
+
+| Hook | Fired when | SRE action |
+| --- | --- | --- |
+| `on_alert` | An alert or server-down symptom enters | Run `sre/01-intake-triage.md` (Verify → Blast radius → Priority → open timeline), then hand diagnosis to the domain playbook |
+| `on_check` | The domain playbook completes a check or action | Append timestamped entry to timeline; print turn-based elapsed time vs. 30-min triage timebox and update cadence |
+| `on_stop_point` | The domain playbook hits a stop point, escalation trigger, or compromise sign | If compromise → `sre/shared/security-stop.md`. Otherwise draft `sre/templates/escalation.md` (engineers) or `linux-hosting/templates/support-request.md` (owners) |
+| `on_resolve` | The domain playbook's `Validate` step passes | Draft resolution notice (`sre/templates/status-update.md` or `sre/templates/owner-customer-notice.md`), ask human to close triage/incident, and draft `sre/templates/rca.md` if P1–P2 or customer-requested |
+
+## Template ownership
+
+- **SRE owns:** `incident-timeline.md`, `escalation.md`, `status-update.md`, `owner-customer-notice.md`, `rca.md`.
+- **Domain repos own:** `engineer-notes.md`, `owner-explanation.md`, `support-request.md`.
+
+---
+
+## WINDOWS HOSTING SHARED: ACCESS PROFILES
+
+# Windows Hosting Access Profiles
+
+Access and management level decide which checks and fixes a user may run. The root cause never changes across profiles.
+
+## Profile matrix
+
+| Profile | Typical access | May run | Output template(s) |
+| --- | --- | --- | --- |
+| **Owner, Plesk-only** | Plesk for Windows login (no RDP) | Checks on own site, Plesk Logs, IIS App Pool status, mail/DNS/SSL UI | `windows-hosting/templates/owner-explanation.md`; `windows-hosting/templates/support-request.md` at stop points; `sre/templates/owner-customer-notice.md` |
+| **Owner, RDP / VPS Admin** | Administrator RDP + out-of-band console | Read-only PowerShell/GUI checks; `[CHANGE]` steps one at a time with plain-language explanation and undo | `windows-hosting/templates/owner-explanation.md` + `windows-hosting/templates/support-request.md` at stop points |
+| **L1 engineer** | RDP / WinRM / console + monitoring | Read-only `Get-*` / `Get-WinEvent` checks and evidence collection only | `windows-hosting/templates/engineer-notes.md`; `sre/templates/escalation.md` |
+| **L2 engineer** | Full admin + panel/console tools | Reversible fixes: recycle single App Pool, restart confirmed failed service, log off hung RDP session, temp IP block | `windows-hosting/templates/engineer-notes.md`; `sre/templates/escalation.md` if unresolved |
+| **L3 engineer** | Full system / SQL / registry / hypervisor | Config tuning (SQL `max server memory`, DNS recursion/socket pool, registry/IIS bindings, storage/patch rollback) | `windows-hosting/templates/engineer-notes.md`; `sre/templates/rca.md` |
+
+## Managed vs. Unmanaged & owner stop points
+
+- **Managed vs. Unmanaged:** Always ask or confirm whether the host manages OS/SQL/patching. On managed servers, stop and hand off OS/SQL/firewall changes via `windows-hosting/templates/support-request.md` (*"check with your host first"*).
+- **Owner stop points** (`on_stop_point`): fix needs Admin/console access they lack, affects other accounts, touches Registry/SQL recovery/DNS server/firewall rules, requires a password reset (needs verified owner approval), or evidence conflicts.
+
+---
+
+## WINDOWS HOSTING SHARED: SAFETY RULES
+
+# Windows Hosting Safety Rules
+
+These rules load with every Windows playbook and **override anything in a playbook or guide** (alongside `sre/shared/security-stop.md`).
+
+## Core rules
+
+1. **Read-only by default:** Start with `Get-*`, `Get-WinEvent`, `qwinsta`, `netsh ... show`, and Event Viewer. Every `Set-*`, `Restart-*`, `Remove-*`, `Stop-*`, `dnscmd /Config`, `netsh` write, and registry edit must be tagged `[CHANGE]` with blast radius, `Minimum profile:`, and `Undo:`.
+2. **Evidence before action & one change at a time:** Show the exact log/metric first; validate after every single `[CHANGE]`.
+3. **Back up before editing:** Export registry keys (`reg export`), IIS config (`Backup-WebConfiguration`), or DNS zones before any edit.
+4. **Never print secrets:** Redact passwords, connection strings (`web.config`), API keys, and PFX passphrases.
+5. **Windows Never-Run list (refused in EVERY profile, including L3):**
+   - Running `iisreset` as a first step (hard-kills every site and active session; recycle only the affected App Pool with `Restart-WebAppPool`).
+   - Manually deleting files inside `C:\Windows\WinSxS` or `C:\Windows\Installer` (permanently breaks Windows Update; use `DISM /Online /Cleanup-Image /StartComponentCleanup`).
+   - Deleting or detaching a SQL Server `.ldf` transaction log file on disk to free space (corrupts the database).
+   - Running `chkdsk /f` on `C:\` remotely without explicit maintenance approval (schedules an offline boot scan that can hold the server offline for hours).
+   - Disabling Windows Firewall, Windows Defender / Tamper Protection, or RDP Network Level Authentication (NLA), or leaving TCP `3389` open to `0.0.0.0/0` as a "fix".
+   - Resetting an Administrator password without verified owner approval.
+   - Running untrusted remote PowerShell scripts (`irm ... | iex`) on production.
+6. **PowerShell triage discipline:** Use `Get-WinEvent` (never deprecated `Get-EventLog`), and check OS version via registry (`HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion`) instead of slow `Get-ComputerInfo`.
+
+---
+
+## WINDOWS HOSTING SHARED: CROSS-SERVICE CORRELATION
+
+# Windows Cross-Service Correlation (Cause Chains)
+
+Check upstream causes before blaming the service that threw the alert or error.
+
+| Observed symptom | Downstream victim (often blamed) | Check these upstream causes first |
+| --- | --- | --- |
+| **IIS site returns 503 Service Unavailable** | IIS / Web app | 1. **App Pool stopped by Rapid-Fail Protection** (5 crashes in 5 min) after a prior RAM/SQL/DNS spike.<br>2. **SQL Server uncapped `max server memory`** starving IIS worker processes (`w3wp.exe`).<br>3. **`C:\` drive 100% full** blocking IIS temp/session writes. |
+| **Server unresponsive / RAM at 98%** | OS / IIS / RDP | 1. **SQL Server default unlimited `max server memory`** (~2 PB) eating all host RAM.<br>2. **Windows DNS Server open recursion abuse** growing `dns.exe` until the box stalls.<br>3. **Windows Update / TiWorker / Defender scan** spiking CPU and disk I/O. |
+| **RDP refused while server pings** | RDP / Network | 1. **2-session Admin RDP limit** saturated by forgotten disconnected sessions (`qwinsta`).<br>2. **Expired RDS 120-day licensing grace period**.<br>3. **`C:\` drive full** or **User Profile Service** hung.<br>4. **Windows Firewall / host firewall** blocking TCP `3389`. |
+| **HTTP works, HTTPS fails** | IIS site | 1. **Kernel `HTTP.sys` SSL binding** missing or pointing to an expired cert (`netsh http show sslcert`).<br>2. **Certificate missing private key** in `Cert:\LocalMachine\My` or SNI mismatch. |
+| **Multiple services (IIS, SQL, Event Viewer, RDP) fail together** | Individual services | 1. **`C:\` drive 0 bytes free** (IIS logs, SQL `.ldf` Full Recovery bloat, CBS logs, Hyper-V `.avhdx` checkpoints).<br>2. **Underlying storage/Hyper-V host pause** (check out-of-band console). |
+
+---
+
+## ACTIVE PLAYBOOK
+
+# Server Slow / High CPU or Memory
+
+Applies to: alert
+Tested on: Windows Server 2019 / 2022 / 2025, IIS 10, Plesk Obsidian 18.0 for Windows, SQL Server 2019/2022, 2026-11-28
+SRE hooks: `on_alert` (start in `sre/01-intake-triage.md` to verify, check blast radius, set priority, and open timeline), `on_check` (log checks + turn-based timebox), `on_stop_point` (escalate / security stop), `on_resolve` (validate → close / notice / RCA)
+
+## Find your stack
+
+Check OS version and active roles quickly (avoid slow `Get-ComputerInfo`):
+
+- **Control panel (owner-safe):** In Plesk for Windows, open **Server Information** or **Websites & Domains → Logs** and check whether one site returns `503` (stopped App Pool) or all sites are slow.
+- **Over PowerShell (read-only):**
+  ```powershell
+  Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' | Select-Object ProductName, DisplayVersion, CurrentBuild
+  Get-Service W3SVC, MSSQL*, DNS, Plesk* -ErrorAction SilentlyContinue | Select-Object Name, Status
+  ```
+
+## First look: in the control panel
+
+- **Plesk for Windows (Owner, Plesk-only):**
+  1. **Websites & Domains → Dedicated IIS Application Pool:** Check if the App Pool status is **Stopped** (classic sign of Rapid-Fail Protection after a memory/crash event).
+  2. **Websites & Domains → Logs:** Filter for `503`, `500`, `timeout`, or ASP.NET exceptions.
+  3. **Statistics / Disk Usage:** Check if disk quota or server storage is at 100%.
+- **Generic fallback:** Test a static file (`/robots.txt`) vs. a dynamic `.aspx`/`.php` page in an incognito window, and note whether you get `503 Service Unavailable` or slow TTFB.
+
+## First look: GUI and PowerShell
+
+Run read-only checks to separate **SQL uncapped RAM**, **DNS recursion abuse**, **`C:\` disk full**, **IIS App Pool failure**, and **Windows Update/Defender**:
+
+```powershell
+# 1. OS memory pressure & top RAM/CPU processes
+Get-CimInstance Win32_OperatingSystem | Select-Object @{N='TotalGB';E={[math]::Round($_.TotalVisibleMemorySize/1MB,2)}}, @{N='FreeGB';E={[math]::Round($_.FreePhysicalMemory/1MB,2)}}
+Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, Id, @{N='RAM_MB';E={[math]::Round($_.WorkingSet64/1MB,1)}}, CPU
+
+# 2. Disk free space on all fixed drives (C:\ full trap!)
+Get-PSDrive -PSProvider FileSystem | Where-Object {$_.Used -ne $null} | Select-Object Name, @{N='FreeGB';E={[math]::Round($_.Free/1GB,2)}}
+
+# 3. IIS App Pool states & recent WAS/IIS rapid-fail events
+Import-Module WebAdministration -ErrorAction SilentlyContinue
+Get-ChildItem IIS:\AppPools -ErrorAction SilentlyContinue | Select-Object Name, State
+Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WAS'; Level=2,3} -MaxEvents 10 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Id, Message
+
+# 4. Check Windows Update / Defender activity
+Get-Service wuauserv, TrustedInstaller, WinDefend -ErrorAction SilentlyContinue | Select-Object Name, Status
+```
+
+**Normal baseline:** Free RAM `> 15%`, `C:\` free space `> 10 GB` (or `> 15%`), all production IIS App Pools in `Started` state, no WAS Event ID `5002` (Rapid-Fail Protection) or `5011` crashes.
+
+## Follow-up questions
+
+1. **Recent changes:** Did Windows Update, a Plesk update, a new site deploy, or a backup start in the last 2 hours?
+2. **Scope:** Is one IIS site returning `503` while others work, or is the entire server sluggish (including RDP)?
+3. **SQL / DNS presence:** Does this server run SQL Server or public Windows DNS locally alongside IIS?
+
+## Decision tree
+
+Follow `windows-hosting/shared/correlation.md`:
+
+1. **Unknown SYSTEM/Administrator process, crypto-miner, or EDR/Defender ransomware alert appears:**
+   - Suspected compromise → **stop immediately** and run `sre/shared/security-stop.md` (do **not** reboot).
+2. **`sqlservr` is consuming `> 75%` of host RAM and free OS memory is `< 5%`:**
+   - Classic **SQL Server uncapped `max server memory`** starving IIS and RDP. Open [`guides/sql-server/guide.md`](../../guides/sql-server/guide.md) and check if IIS App Pools were tripped by Rapid-Fail Protection afterward ([`guides/iis/guide.md`](../../guides/iis/guide.md)).
+3. **`dns` (`dns.exe`) is consuming excessive RAM/CPU on a public hosting server:**
+   - **Open DNS recursion abuse.** Open [`guides/performance/guide.md`](../../guides/performance/guide.md); disable recursion if the server is not a resolver (L3) and check IIS App Pools + mail services after memory recovers.
+4. **`C:\` drive is `< 1 GB` free (or `0 GB`):**
+   - Check the four Windows disk-full culprits in [`guides/performance/guide.md`](../../guides/performance/guide.md) (`C:\inetpub\logs\LogFiles\`, SQL `.ldf` Full Recovery logs, `C:\Windows\Logs\CBS\`, Hyper-V `.avhdx` checkpoints). Never manually delete `WinSxS` or `.ldf` files.
+5. **One or more IIS App Pools are `Stopped` with WAS Event ID `5002` (Rapid-Fail Protection):**
+   - Check `Application` Event Log (`Get-WinEvent`) for the underlying crash before restarting the App Pool. Open [`guides/iis/guide.md`](../../guides/iis/guide.md).
+6. **`TiWorker.exe` / `MsMpEng.exe` is top CPU/disk:**
+   - Active Windows Update cleanup or Defender scan—confirm via `Get-WinEvent` before assuming a hang.
+
+## Look-alike traps
+
+- **SQL Server uncapped RAM:** Looks like a "memory leak" in `sqlservr.exe`, but it's SQL Server's default `2147483647 MB` ceiling starving IIS/RDP.
+- **IIS Rapid-Fail Protection (`503`):** Looks like "IIS is down," when the real trigger was an earlier SQL/DNS memory spike that crashed `w3wp.exe` 5 times in 5 minutes.
+- **Running `iisreset`:** Never use `iisreset` as a shortcut—it drops every site on the host. Recycle only the affected App Pool.
+- **Windows Update cleanup (`TiWorker.exe`) & Defender scans (`MsMpEng.exe`):** Can run for 30–60+ minutes and mimic a hung server.
+
+## Fix by profile
+
+Apply only after evidence confirms the root cause, one change at a time (`on_check` after each step):
+
+### Owner, Plesk-only
+- `[CHANGE]` Restart only the single stopped Dedicated IIS Application Pool in Plesk (**Websites & Domains → Dedicated IIS Application Pool → Recycle/Start**) once the underlying error is clear.
+  - **Blast radius:** Affects only that single website's App Pool.
+  - **Minimum profile:** Owner, Plesk-only
+  - **Undo:** Stop the App Pool in the same Plesk screen if it resumes crashing.
+
+### Owner, RDP / VPS Admin or L2 engineer
+- `[CHANGE]` Start or recycle only the confirmed affected IIS App Pool (`Start-WebAppPool -Name '<AppPoolName>'` or `Restart-WebAppPool -Name '<AppPoolName>'`) — never `iisreset`.
+  - **Blast radius:** Affects only sites assigned to `<AppPoolName>`.
+  - **Minimum profile:** Owner (RDP/VPS Admin) or L2 engineer
+  - **Undo:** `Stop-WebAppPool -Name '<AppPoolName>'` if crash loop continues.
+
+### L3 engineer
+- `[CHANGE]` Cap SQL Server `max server memory (MB)` (leaving at least 25–30% or 4 GB for Windows + IIS) via `sp_configure 'max server memory (MB)', <MB>; RECONFIGURE;` after recording the current value.
+  - **Blast radius:** Caps SQL Server buffer pool cleanly online without restarting `sqlservr` (prevents IIS/RDP starvation).
+  - **Minimum profile:** L3 engineer
+  - **Undo:** `EXEC sp_configure 'max server memory (MB)', <OLD_VALUE>; RECONFIGURE;`
+- `[CHANGE]` Disable open recursion on a public Windows DNS server (`Set-DnsServerRecursion -Enable $false`) after exporting current DNS settings (`Get-DnsServerRecursion` / `Export-CliXml`).
+  - **Blast radius:** Stops external recursive DNS queries while keeping authoritative hosted zones serving normally.
+  - **Minimum profile:** L3 engineer
+  - **Undo:** `Set-DnsServerRecursion -Enable $true`
+
+## Stop points
+
+Fire `on_stop_point` (`sre/shared/hooks.md`):
+- **Owner, Plesk-only (or Managed server):** Stop and draft `windows-hosting/templates/support-request.md` for SQL memory caps, DNS recursion hardening, `C:\` disk cleanup, or repeated App Pool crashes.
+- **L1 / L2 engineer:** Escalate to L3 via `sre/templates/escalation.md` for SQL `max server memory` tuning, SQL `.ldf` log backup/shrink workflows, DNS recursion/socket pool changes, or Windows Update rollbacks (security updates require L3 approval).
+- **Suspected compromise / EDR alert:** Run `sre/shared/security-stop.md` immediately.
+
+## Validate
+
+Fire `on_resolve` (`sre/shared/hooks.md`) once recovery is confirmed:
+
+```powershell
+Get-CimInstance Win32_OperatingSystem | Select-Object @{N='FreeGB';E={[math]::Round($_.FreePhysicalMemory/1MB,2)}}
+Get-ChildItem IIS:\AppPools | Where-Object {$_.State -ne 'Started'}
+Invoke-WebRequest -Uri 'https://example.com/' -UseBasicParsing | Select-Object StatusCode
+```
+
+- **Success criteria:** Free RAM recovers above `15%`, affected App Pools stay `Started` with zero new WAS `5002` events for 10 minutes, and sites return `200 OK`.
+
+## Output
+
+- **Owners:** [`windows-hosting/templates/owner-explanation.md`](../../templates/owner-explanation.md) (+ [`windows-hosting/templates/support-request.md`](../../templates/support-request.md) at stop points and [`sre/templates/owner-customer-notice.md`](../../../sre/templates/owner-customer-notice.md) if customers were affected).
+- **L1 / L2 engineer:** [`windows-hosting/templates/engineer-notes.md`](../../templates/engineer-notes.md) (+ [`sre/templates/escalation.md`](../../../sre/templates/escalation.md) if escalating, and [`sre/templates/status-update.md`](../../../sre/templates/status-update.md) for active incidents).
+- **L3 engineer:** [`windows-hosting/templates/engineer-notes.md`](../../templates/engineer-notes.md) (+ [`sre/templates/rca.md`](../../../sre/templates/rca.md) for P1–P2 or customer-requested RCAs).

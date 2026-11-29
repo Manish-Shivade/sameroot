@@ -1,0 +1,203 @@
+# GENERATED FILE — DO NOT EDIT BY HAND
+# Rebuild with: python3 scripts/build_prompts.py
+
+Paste this prompt into ChatGPT, Claude, or Gemini for owner-safe troubleshooting (windows-hosting): cant-rdp.
+
+---
+
+## WINDOWS HOSTING SHARED: ACCESS PROFILES
+
+# Windows Hosting Access Profiles
+
+Access and management level decide which checks and fixes a user may run. The root cause never changes across profiles.
+
+## Profile matrix
+
+| Profile | Typical access | May run | Output template(s) |
+| --- | --- | --- | --- |
+| **Owner, Plesk-only** | Plesk for Windows login (no RDP) | Checks on own site, Plesk Logs, IIS App Pool status, mail/DNS/SSL UI | `windows-hosting/templates/owner-explanation.md`; `windows-hosting/templates/support-request.md` at stop points; `sre/templates/owner-customer-notice.md` |
+| **Owner, RDP / VPS Admin** | Administrator RDP + out-of-band console | Read-only PowerShell/GUI checks; `[CHANGE]` steps one at a time with plain-language explanation and undo | `windows-hosting/templates/owner-explanation.md` + `windows-hosting/templates/support-request.md` at stop points |
+| **L1 engineer** | RDP / WinRM / console + monitoring | Read-only `Get-*` / `Get-WinEvent` checks and evidence collection only | `windows-hosting/templates/engineer-notes.md`; `sre/templates/escalation.md` |
+| **L2 engineer** | Full admin + panel/console tools | Reversible fixes: recycle single App Pool, restart confirmed failed service, log off hung RDP session, temp IP block | `windows-hosting/templates/engineer-notes.md`; `sre/templates/escalation.md` if unresolved |
+| **L3 engineer** | Full system / SQL / registry / hypervisor | Config tuning (SQL `max server memory`, DNS recursion/socket pool, registry/IIS bindings, storage/patch rollback) | `windows-hosting/templates/engineer-notes.md`; `sre/templates/rca.md` |
+
+## Managed vs. Unmanaged & owner stop points
+
+- **Managed vs. Unmanaged:** Always ask or confirm whether the host manages OS/SQL/patching. On managed servers, stop and hand off OS/SQL/firewall changes via `windows-hosting/templates/support-request.md` (*"check with your host first"*).
+- **Owner stop points** (`on_stop_point`): fix needs Admin/console access they lack, affects other accounts, touches Registry/SQL recovery/DNS server/firewall rules, requires a password reset (needs verified owner approval), or evidence conflicts.
+
+---
+
+## WINDOWS HOSTING SHARED: SAFETY RULES
+
+# Windows Hosting Safety Rules
+
+These rules load with every Windows playbook and **override anything in a playbook or guide** (alongside `sre/shared/security-stop.md`).
+
+## Core rules
+
+1. **Read-only by default:** Start with `Get-*`, `Get-WinEvent`, `qwinsta`, `netsh ... show`, and Event Viewer. Every `Set-*`, `Restart-*`, `Remove-*`, `Stop-*`, `dnscmd /Config`, `netsh` write, and registry edit must be tagged `[CHANGE]` with blast radius, `Minimum profile:`, and `Undo:`.
+2. **Evidence before action & one change at a time:** Show the exact log/metric first; validate after every single `[CHANGE]`.
+3. **Back up before editing:** Export registry keys (`reg export`), IIS config (`Backup-WebConfiguration`), or DNS zones before any edit.
+4. **Never print secrets:** Redact passwords, connection strings (`web.config`), API keys, and PFX passphrases.
+5. **Windows Never-Run list (refused in EVERY profile, including L3):**
+   - Running `iisreset` as a first step (hard-kills every site and active session; recycle only the affected App Pool with `Restart-WebAppPool`).
+   - Manually deleting files inside `C:\Windows\WinSxS` or `C:\Windows\Installer` (permanently breaks Windows Update; use `DISM /Online /Cleanup-Image /StartComponentCleanup`).
+   - Deleting or detaching a SQL Server `.ldf` transaction log file on disk to free space (corrupts the database).
+   - Running `chkdsk /f` on `C:\` remotely without explicit maintenance approval (schedules an offline boot scan that can hold the server offline for hours).
+   - Disabling Windows Firewall, Windows Defender / Tamper Protection, or RDP Network Level Authentication (NLA), or leaving TCP `3389` open to `0.0.0.0/0` as a "fix".
+   - Resetting an Administrator password without verified owner approval.
+   - Running untrusted remote PowerShell scripts (`irm ... | iex`) on production.
+6. **PowerShell triage discipline:** Use `Get-WinEvent` (never deprecated `Get-EventLog`), and check OS version via registry (`HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion`) instead of slow `Get-ComputerInfo`.
+
+---
+
+## WINDOWS HOSTING SHARED: CROSS-SERVICE CORRELATION
+
+# Windows Cross-Service Correlation (Cause Chains)
+
+Check upstream causes before blaming the service that threw the alert or error.
+
+| Observed symptom | Downstream victim (often blamed) | Check these upstream causes first |
+| --- | --- | --- |
+| **IIS site returns 503 Service Unavailable** | IIS / Web app | 1. **App Pool stopped by Rapid-Fail Protection** (5 crashes in 5 min) after a prior RAM/SQL/DNS spike.<br>2. **SQL Server uncapped `max server memory`** starving IIS worker processes (`w3wp.exe`).<br>3. **`C:\` drive 100% full** blocking IIS temp/session writes. |
+| **Server unresponsive / RAM at 98%** | OS / IIS / RDP | 1. **SQL Server default unlimited `max server memory`** (~2 PB) eating all host RAM.<br>2. **Windows DNS Server open recursion abuse** growing `dns.exe` until the box stalls.<br>3. **Windows Update / TiWorker / Defender scan** spiking CPU and disk I/O. |
+| **RDP refused while server pings** | RDP / Network | 1. **2-session Admin RDP limit** saturated by forgotten disconnected sessions (`qwinsta`).<br>2. **Expired RDS 120-day licensing grace period**.<br>3. **`C:\` drive full** or **User Profile Service** hung.<br>4. **Windows Firewall / host firewall** blocking TCP `3389`. |
+| **HTTP works, HTTPS fails** | IIS site | 1. **Kernel `HTTP.sys` SSL binding** missing or pointing to an expired cert (`netsh http show sslcert`).<br>2. **Certificate missing private key** in `Cert:\LocalMachine\My` or SNI mismatch. |
+| **Multiple services (IIS, SQL, Event Viewer, RDP) fail together** | Individual services | 1. **`C:\` drive 0 bytes free** (IIS logs, SQL `.ldf` Full Recovery bloat, CBS logs, Hyper-V `.avhdx` checkpoints).<br>2. **Underlying storage/Hyper-V host pause** (check out-of-band console). |
+
+---
+
+# Security Stop-Block (Always Loaded)
+
+If a responder suspects compromise (**rootkit, unknown root process, web shell, unexpected user/SSH key, ransomware, or outbound DDoS/spam/scanning**), normal SRE and hosting playbooks **stop immediately** and these 6 rules override everything:
+
+1. **Do NOT reboot, wipe, or reinstall.** Volatile memory and active processes are forensic evidence.
+2. **Preserve evidence first.** Capture process list, network connections, recent logins, and key logs to a safe read-only location; take a VM snapshot if available.
+3. **Stop using potentially compromised credentials.** Do not keep logging in with shared or suspect root/panel passwords.
+4. **Contain outbound attacks via network isolation.** If the server is actively attacking others (spam, DDoS, scanning), isolate it at the network/hypervisor level with Security or L3 approval—do not leave it attacking and do not reboot it.
+5. **Move to a restricted channel.** Never post hostnames, IPs, IOCs, or credentials in public/general Slack or ticket threads.
+6. **Escalate immediately to Security / L3.** Never send unconfirmed breach details to customers.
+
+---
+
+## ACTIVE PLAYBOOK
+
+# Can't RDP
+
+Applies to: ticket
+Tested on: Windows Server 2019 / 2022 / 2025, Plesk Obsidian 18.0 for Windows, standalone IIS / Hyper-V & KVM guests, 2026-11-28
+SRE hooks: `on_alert` (if server-down alert), `on_check` (log checks to timeline), `on_stop_point` (escalate / support request / security stop), `on_resolve` (validate → close / notice / RCA)
+
+## Find your stack
+
+Check OS version and licensing role **without** slow `Get-ComputerInfo`:
+
+- **Control panel / console (owner-safe):** Confirm in your host portal whether the VM/dedicated server is **Running**, check whether **Plesk (`:8443`)** or your websites still load, and verify if you have an **out-of-band console** (IPMI / VNC / Hyper-V console).
+- **Over WinRM / Console PowerShell (read-only):**
+  ```powershell
+  Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' | Select-Object ProductName, DisplayVersion, CurrentBuild
+  Get-Service TermService, UmRdpService, SessionEnv
+  ```
+  *(If OS is Windows Server 2012 R2 or older, flag as unsupported before deep troubleshooting.)*
+
+## First look: in the control panel
+
+Read-only checks when RDP is unreachable:
+
+- **Host portal (VPS / dedicated):** Check VM power state (is it paused in Hyper-V `Critical` state due to full host storage, or stuck on a UEFI/Recovery screen in the out-of-band console?).
+- **Plesk for Windows (`:8443`):** If Plesk and hosted websites still respond while RDP fails, the server OS is up—the fault is isolated to RDP, firewall, session limits, or `C:\` disk space.
+- **Generic fallback:** Test from a second network (mobile hotspot) to rule out your office/ISP firewall blocking TCP `3389`, and open your host's KVM/VNC console to see what is on screen.
+
+## First look: GUI and PowerShell
+
+Run via out-of-band console or WinRM (read-only; `on_check` appends summary to `sre/templates/incident-timeline.md`):
+
+```powershell
+# 1. Check active & disconnected RDP sessions (2-session Admin RDP limit trap!)
+qwinsta
+
+# 2. Check RDP service, listening port, and C:\ free space
+Get-Service TermService, UmRdpService, SessionEnv
+Get-NetTCPConnection -LocalPort 3389 -State Listen -ErrorAction SilentlyContinue
+Get-PSDrive C | Select-Object Name, @{N='FreeGB';E={[math]::Round($_.Free/1GB,2)}}
+
+# 3. Check recent RDP/RDS & Licensing events (use Get-WinEvent, never Get-EventLog)
+Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational' -MaxEvents 15 | Select-Object TimeCreated, Id, Message
+Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-Licensing/Operational' -MaxEvents 10 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Id, Message
+```
+
+**Normal baseline:** `TermService` is `Running`, port `3389` (or configured custom port) is `Listen`, `qwinsta` has fewer than 2 active/disconnected RDP sessions (on non-RDS servers), and `C:\` has `> 5 GB` free.
+
+## Follow-up questions
+
+1. **Exact error message:** Does RDP time out ("can't connect"), refuse credentials, show `"no Remote Desktop License Servers available"`, disconnect after 60 minutes, or hang on `"Please wait for the User Profile Service"`?
+2. **Other services:** Are websites / Plesk still reachable, or is the entire server down?
+3. **Recent changes:** Did Windows Update reboot the server, did someone change firewall rules or the RDP port, or did a 120-day RDS grace period expire?
+
+## Decision tree
+
+Follow `windows-hosting/shared/correlation.md`:
+
+1. **Console shows UEFI shell, Windows Recovery, BSOD, or blank/no response:**
+   - Hardware or boot failure. Fire `on_stop_point` → escalate via `sre/templates/escalation.md` (Data-Centre / L3).
+2. **`qwinsta` shows 2 `Disc` (disconnected) admin sessions and no RDS licensing role:**
+   - Classic **2-session Admin RDP limit**. Open [`guides/rds/guide.md`](../../guides/rds/guide.md) and log off a stale disconnected session (after confirming with the owner/team).
+3. **Error says `"no RD Licensing servers available"` or disconnects every 60 minutes:**
+   - Expired **120-day RDS grace period** or misconfigured RD Licensing mode/CALs. Open [`guides/rds/guide.md`](../../guides/rds/guide.md).
+4. **`C:\` free space is `< 500 MB` (or `0 GB`) or console hangs on `"Please wait for the User Profile Service"`:**
+   - Full `C:\` drive or hung profile service. Open [`guides/performance/guide.md`](../../guides/performance/guide.md) and route to [`playbooks/alerts/server-slow.md`](../alerts/server-slow.md).
+5. **`TermService` is stopped or port `3389` is not listening / blocked by Windows Firewall:**
+   - Check `Get-NetFirewallRule -DisplayGroup 'Remote Desktop'` and `Get-WinEvent` for `TermService` crashes. Open [`guides/rds/guide.md`](../../guides/rds/guide.md).
+
+## Look-alike traps
+
+- **2-session Admin RDP limit:** Forgotten disconnected sessions look like "RDP is broken" even though `TermService` and firewall are healthy.
+- **Expired RDS grace period:** Installing the RDS Session Host role without a licensing server works for 120 days, then suddenly refuses logins.
+- **Windows Update reboot / cleanup:** Console stuck on *"Working on updates"* or *"Cleaning up"* for 30–60+ minutes looks like a dead server—do not hard-reset mid-update.
+- **Local ISP/office firewall blocking TCP 3389:** Always verify from a second vantage point before touching server firewall rules.
+
+## Fix by profile
+
+Apply only after evidence confirms the exact branch, one change at a time (`on_check` after each step):
+
+### Owner, RDP / VPS Admin or L2 engineer
+- `[CHANGE]` Log off a confirmed stale disconnected RDP session ID from `qwinsta` (`logoff <SESSION_ID>`) after confirming no active work/backup is running in that session.
+  - **Blast radius:** Ends only that disconnected user session; frees one Admin RDP slot.
+  - **Minimum profile:** Owner (RDP/VPS Admin) or L2 engineer
+  - **Undo:** User can sign back in via RDP immediately (open unsaved GUI apps in that stale session cannot be recovered).
+- `[CHANGE]` Start a confirmed stopped Remote Desktop Services service (`Start-Service TermService`).
+  - **Blast radius:** Restores RDP listener without affecting IIS or SQL Server.
+  - **Minimum profile:** Owner (RDP/VPS Admin) or L2 engineer
+  - **Undo:** `Stop-Service TermService` (only if rollback is required).
+
+### L3 engineer
+- `[CHANGE]` Connect using `mstsc /admin` to bypass an expired RDS grace period for emergency maintenance, then configure the valid RD Licensing Server and CAL mode via Server Manager / GPO (backing up registry key `HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\RCM\GracePeriod` before any licensing repair).
+  - **Blast radius:** Restores licensed RDS connections cleanly without disabling NLA or firewall rules.
+  - **Minimum profile:** L3 engineer
+  - **Undo:** Restore exported `.reg` backup and revert licensing configuration in Server Manager.
+
+## Stop points
+
+Fire `on_stop_point` (`sre/shared/hooks.md`):
+- **Owner, Plesk-only (or Managed server):** Stop and draft `windows-hosting/templates/support-request.md` for any RDP service, firewall, licensing, or console issue.
+- **Forgotten Administrator password:** Stop—password resets require verified owner approval (`windows-hosting/shared/safety.md`).
+- **UEFI/Recovery screen, BSOD, or unreachable console:** Escalate immediately via `sre/templates/escalation.md` (L3 / Data-Centre).
+- **Suspected compromise** (unexpected admin account, ransomware lock screen): Run `sre/shared/security-stop.md` immediately—do **not** reboot.
+
+## Validate
+
+Fire `on_resolve` (`sre/shared/hooks.md`) once verified:
+
+```powershell
+Test-NetConnection -ComputerName 127.0.0.1 -Port 3389
+qwinsta
+```
+
+- **Success criteria:** A clean RDP login succeeds over NLA from an authorized client IP without errors or 60-minute disconnects.
+
+## Output
+
+- **Owners:** [`windows-hosting/templates/owner-explanation.md`](../../templates/owner-explanation.md) (+ [`windows-hosting/templates/support-request.md`](../../templates/support-request.md) at stop points and [`sre/templates/owner-customer-notice.md`](../../../sre/templates/owner-customer-notice.md) if customers were affected).
+- **L1 / L2 engineer:** [`windows-hosting/templates/engineer-notes.md`](../../templates/engineer-notes.md) (+ [`sre/templates/escalation.md`](../../../sre/templates/escalation.md) if escalating).
+- **L3 engineer:** [`windows-hosting/templates/engineer-notes.md`](../../templates/engineer-notes.md) (+ [`sre/templates/rca.md`](../../../sre/templates/rca.md) for P1–P2 or customer-requested RCAs).

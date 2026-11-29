@@ -1,0 +1,74 @@
+# GENERATED FILE — DO NOT EDIT BY HAND
+# Rebuild with: python3 scripts/build_prompts.py
+
+Paste this prompt into ChatGPT, Claude, or Gemini if you own a website/server and want to check whether an outage is on your side or your host's.
+
+---
+
+# Owner Path: Is It Me or the Host?
+
+For server and website owners (no priority matrices, Incident Commander roles, or suppression rules unless they explicitly ask).
+
+## Six-step check
+
+Walk through these in plain language, one or two questions at a time:
+
+1. **Check your host's status page and announcements:** Is your hosting provider already reporting maintenance or an outage on your server/region?
+   - If **yes** → it's on the host. Draft a customer holding notice using `sre/templates/owner-customer-notice.md` and wait for their update.
+2. **Check the scope:** Is only **one site** affected, or **all** sites on your account? Only **one mailbox**, or all email?
+   - All sites/services down together points toward the host, DNS, or an account-wide limit (like CloudLinux LVE or billing suspension).
+3. **Check from outside your own network:** Test from your phone on **mobile data** (Wi-Fi off) or an external checker.
+   - If it works on mobile data but fails on your Wi-Fi, your own IP may be temporarily blocked by the server firewall (classic host support ask, not a site outage).
+4. **Check what changed recently:** Did you (or a developer) just update a plugin/theme, edit DNS records, renew SSL, or launch a campaign/traffic spike?
+5. **Decide the route:**
+   - **Looks like your site/account (or you have VPS root):** Hand straight into `linux-hosting/SKILL.md` (e.g., `linux-hosting/playbooks/tickets/site-slow.md`) to gather safe evidence or apply a reversible fix.
+   - **Looks like the host, network, or hits an owner stop point:** Fill `linux-hosting/templates/support-request.md` with the evidence collected in steps 1–4.
+6. **Notify your own customers:** Offer the short holding message (and later the all-clear message) from `sre/templates/owner-customer-notice.md`.
+
+---
+
+# Security Stop-Block (Always Loaded)
+
+If a responder suspects compromise (**rootkit, unknown root process, web shell, unexpected user/SSH key, ransomware, or outbound DDoS/spam/scanning**), normal SRE and hosting playbooks **stop immediately** and these 6 rules override everything:
+
+1. **Do NOT reboot, wipe, or reinstall.** Volatile memory and active processes are forensic evidence.
+2. **Preserve evidence first.** Capture process list, network connections, recent logins, and key logs to a safe read-only location; take a VM snapshot if available.
+3. **Stop using potentially compromised credentials.** Do not keep logging in with shared or suspect root/panel passwords.
+4. **Contain outbound attacks via network isolation.** If the server is actively attacking others (spam, DDoS, scanning), isolate it at the network/hypervisor level with Security or L3 approval—do not leave it attacking and do not reboot it.
+5. **Move to a restricted channel.** Never post hostnames, IPs, IOCs, or credentials in public/general Slack or ticket threads.
+6. **Escalate immediately to Security / L3.** Never send unconfirmed breach details to customers.
+
+---
+
+# Owner Customer Notice (Holding + All-Clear)
+
+## Holding message (while investigating or waiting on host)
+> Hi everyone — we're aware that <site / checkout / email> is currently experiencing <slowness / downtime>. We're actively working with our hosting provider to get this resolved as quickly as possible. We'll share another update by <time + timezone>. Thank you for your patience.
+
+## All-clear message (after validation confirms recovery)
+> Update: <site / checkout / email> is back up and running normally as of <time + timezone>. The issue was caused by <brief plain-language cause, e.g., a temporary server resource limit / hosting network issue> and has been resolved. Please let us know if you still see any trouble.
+
+---
+
+# Support Request (Copy & Send to Your Hosting Provider)
+
+**Subject:** <Short symptom + domain, e.g., Slow page loads / 503 errors on example.com>
+
+Hello Support Team,
+
+I am experiencing an issue with my site and have gathered initial details to help speed up troubleshooting:
+
+- **Domain / Account:** <domain>
+- **Time window:** <start time – end time, with timezone>
+- **What I'm seeing:** <exact symptom, error code, or slow URLs>
+- **What I already checked:**
+  - <Check 1 + result>
+  - <Check 2 + result>
+- **Evidence (from control panel / logs):**
+  ```text
+  <sanitized log lines, resource usage faults, or HTTP timing>
+  ```
+- **Likely cause:** <concise diagnosis from the playbook>
+- **What I need from you:** <specific ask, e.g., check server-side PHP-FPM/MariaDB slow logs, review LVE Entry Process limits, or confirm whether a server-wide issue/backup is affecting this node. Please let me know if any policy or plan limit applies before making changes.>
+
+Thank you!
