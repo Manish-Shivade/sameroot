@@ -1,4 +1,4 @@
-# AGENTS.md — Hosting, Cloud, DevOps & SRE Skills Monorepo
+# AGENTS.md — sameroot
 
 This repository pairs an **SRE incident wrapper** (`sre/`) with four domain repos: `linux-hosting/`, `windows-hosting/`, `cloud/`, and `devops/`.
 

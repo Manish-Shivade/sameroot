@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified CI validator for the 5-pillar hosting-sre-skills monorepo:
+"""Unified CI validator for the 5-pillar sameroot monorepo:
 sre/, linux-hosting/, windows-hosting/, cloud/, and devops/.
 """
 
@@ -240,7 +240,7 @@ def main() -> int:
     if errors:
         print(f"\nValidation FAILED with {len(errors)} error(s).")
         return 1
-    print("Unified 5-Pillar Monorepo Validation PASSED with 0 errors.")
+    print("sameroot validation PASSED with 0 errors.")
     return 0
 
 
