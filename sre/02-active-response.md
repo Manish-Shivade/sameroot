@@ -8,7 +8,7 @@ Restore user service safely before deep root-causing:
 
 1. **Check recent changes first:** Ask *"What changed in the last 2 hours?"* and whether rolling it back is safe.
    - **Security update guardrail:** Rolling back a **security update** (panel, kernel, or OS security packages) requires **L3 approval** because it can reopen the vulnerability.
-2. **Prefer reversible moves** (tagged `[CHANGE]` with `Minimum profile:` and `Undo:` per `linux-hosting/shared/safety.md`):
+2. **Prefer reversible moves** (tagged `[CHANGE]` with `Minimum profile:` and `Undo:` per the active domain's `shared/safety.md`):
    - Restart or gracefully reload the confirmed failed service (never restart MariaDB during a backup or repair).
    - Block confirmed abusive traffic (after checking `mod_remoteip`/CDN so you never block a proxy IP).
    - Console reboot only when the server is unreachable and hardware/compromise is ruled out.

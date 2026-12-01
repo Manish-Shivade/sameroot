@@ -52,6 +52,7 @@ These rules load with every playbook and **override anything in a playbook or se
    - Running `rm -rf` on paths built from unvalidated variables or wildcards.
    - Running `chmod -R 777` or `chown -R` on `/home`, `/var/www`, or web roots.
    - Disabling the firewall (CSF/firewalld/UFW), ModSecurity, or malware scanning as a "fix".
+   - Resetting a root or panel password without verified owner authorization.
    - Piping remote scripts from the internet directly into a shell (`curl ... | bash`) on a production server.
 8. **Owner mode is stricter.** Never show a `[CHANGE]` command to a VPS/dedicated owner without a plain-language explanation of what could go wrong and the exact undo step. Enforce all owner stop points in `shared/profiles.md`.
 

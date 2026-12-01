@@ -19,4 +19,4 @@ Load `sre/shared/incident-timeline.md`, `sre/shared/priority.md`, `sre/shared/se
 2. **Owner asking "is it me or my host?"** → `sre/owner-is-it-me.md` (skip `priority.md` and `modes.md` unless asked).
 3. **New alert or unverified outage (`on_alert`)** → `sre/01-intake-triage.md`.
 4. **Confirmed incident needing mitigation, escalation, suppression, or updates (`on_check`, `on_stop_point`)** → `sre/02-active-response.md`.
-5. **Shift handover / post-incident (`on_resolve`)** → *(v0.1: summarize open state via timeline; `03-handoff.md` and `04-post-incident.md` follow in v0.2, while `sre/templates/rca.md` is ready for P1–P2 resolutions now).*
+5. **Shift handover / post-incident (`on_resolve`)** → *(Summarize open state via `sre/templates/incident-timeline.md`, and use `sre/templates/rca.md` for P1–P2 or customer-requested post-incident reviews).*

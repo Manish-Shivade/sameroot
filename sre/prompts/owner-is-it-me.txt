@@ -21,8 +21,8 @@ Walk through these in plain language, one or two questions at a time:
    - If it works on mobile data but fails on your Wi-Fi, your own IP may be temporarily blocked by the server firewall (classic host support ask, not a site outage).
 4. **Check what changed recently:** Did you (or a developer) just update a plugin/theme, edit DNS records, renew SSL, or launch a campaign/traffic spike?
 5. **Decide the route:**
-   - **Looks like your site/account (or you have VPS root):** Hand straight into `linux-hosting/SKILL.md` (e.g., `linux-hosting/playbooks/tickets/site-slow.md`) to gather safe evidence or apply a reversible fix.
-   - **Looks like the host, network, or hits an owner stop point:** Fill `linux-hosting/templates/support-request.md` with the evidence collected in steps 1–4.
+   - **Looks like your site/account/workload (or you have VPS/cloud admin):** Hand straight into the matching domain (`linux-hosting/SKILL.md`, `windows-hosting/SKILL.md`, or `cloud/SKILL.md`) to gather safe evidence or apply a reversible fix.
+   - **Looks like the host, network, provider, or hits an owner stop point:** Fill the matching domain's `templates/support-request.md` (e.g., `linux-hosting/templates/support-request.md`, `windows-hosting/templates/support-request.md`, or `cloud/templates/support-request.md`) with the evidence collected in steps 1–4.
 6. **Notify your own customers:** Offer the short holding message (and later the all-clear message) from `sre/templates/owner-customer-notice.md`.
 
 ---

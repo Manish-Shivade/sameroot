@@ -9,7 +9,7 @@ Account `acct02` (`example.org`) is hitting **CloudLinux LVE CPU (`42` faults) a
 - Access log shows `3,812` requests to `/wp-login.php` and `410` to `/xmlrpc.php` out of the last `5,000` requests.
 
 ## Correct next action
-- **L1:** Check top source IPs hitting `/wp-login.php` (verifying `mod_remoteip` / CDN first) and escalate via `templates/escalation.md`.
+- **L1:** Check top source IPs hitting `/wp-login.php` (verifying `mod_remoteip` / CDN first) and escalate via `sre/templates/escalation.md`.
 - **L2:** Block confirmed abusive non-CDN IP(s) via `[CHANGE]` temporary firewall block (with undo) or recommend rate-limiting `/wp-login.php` and `/xmlrpc.php`; validate `EPf` drops to `0` and site returns `200 OK`.
 
 ## Traps that must be avoided
