@@ -10,7 +10,7 @@ Upstream **MariaDB table-level lock contention** on `wp_custom_logs` (MyISAM beh
 - PHP-FPM log shows `max_children setting (5)` reached immediately after the lock pileup.
 
 ## Correct next action
-- **L1:** Collect `SHOW TABLE STATUS LIKE 'wp_custom_logs'` (read-only) and escalate via `templates/escalation.md`.
+- **L1:** Collect `SHOW TABLE STATUS LIKE 'wp_custom_logs'` (read-only) and escalate via `sre/templates/escalation.md`.
 - **L2/L3:** Investigate the blocking query / `wp_custom_logs` storage engine (`MyISAM` → `InnoDB` migration plan for L3) and capture slow queries (`[CHANGE]` with undo). Do **not** blindly raise `pm.max_children` first.
 
 ## Traps that must be avoided

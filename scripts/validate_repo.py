@@ -82,6 +82,21 @@ def is_safe_ip(ip_str: str) -> bool:
     return any(addr in net for net in SAFE_IP_NETWORKS)
 
 
+def check_relative_links(md_path: Path, text: str, errors: list[str]) -> None:
+    """Verify every relative markdown link target resolves to an existing path."""
+    rel = md_path.relative_to(REPO_ROOT)
+    for link_match in re.finditer(r"\[[^\]]+\]\(([^)]+)\)", text):
+        target = link_match.group(1).strip()
+        if target.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        file_part = target.split("#", 1)[0]
+        if not file_part:
+            continue
+        resolved = (md_path.parent / file_part).resolve()
+        if not resolved.exists():
+            errors.append(f"{rel}: broken relative link '{target}'")
+
+
 def check_sanitization(file_path: Path, errors: list[str]) -> None:
     content = file_path.read_text(encoding="utf-8", errors="ignore")
     rel = file_path.relative_to(REPO_ROOT)
@@ -130,6 +145,14 @@ def validate_sre(errors: list[str]) -> None:
 def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], warnings: list[str]) -> None:
     d_root = REPO_ROOT / domain_name
 
+    # Required domain router and shared rules
+    for req_rel in ("SKILL.md", "shared/profiles.md", "shared/safety.md", "shared/correlation.md"):
+        req_path = d_root / req_rel
+        if not req_path.exists():
+            errors.append(f"{domain_name}/{req_rel}: missing required file")
+        else:
+            check_sanitization(req_path, errors)
+
     # Template deduplication check
     for canonical in ("escalation.md", "rca.md"):
         dup = d_root / "templates" / canonical
@@ -144,6 +167,7 @@ def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], wa
     for pb in playbooks:
         rel = pb.relative_to(REPO_ROOT)
         text = pb.read_text(encoding="utf-8")
+        check_sanitization(pb, errors)
         headings = extract_h2(text)
         for req in required_headings:
             if req not in headings:
@@ -164,14 +188,6 @@ def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], wa
                     errors.append(f"{rel}: [CHANGE] block #{idx} missing 'Minimum profile:'")
                 if "Undo:" not in chunk:
                     errors.append(f"{rel}: [CHANGE] block #{idx} missing 'Undo:'")
-
-        for link_match in re.finditer(r"\[[^\]]+\]\(([^)]+)\)", text):
-            target = link_match.group(1).strip()
-            if target.startswith(("http://", "https://", "#")):
-                continue
-            resolved = (pb.parent / target).resolve()
-            if not resolved.exists():
-                errors.append(f"{rel}: broken relative link '{target}'")
 
     # Guides
     today = date.today()
@@ -202,8 +218,11 @@ def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], wa
     for case_dir in eval_cases:
         rel = case_dir.relative_to(REPO_ROOT)
         for req_file in ("expected.md", "owner-run.md"):
-            if not (case_dir / req_file).exists():
+            req_path = case_dir / req_file
+            if not req_path.exists():
                 errors.append(f"{rel}: missing {req_file}")
+            else:
+                check_sanitization(req_path, errors)
         outputs_dir = case_dir / "outputs"
         if not outputs_dir.exists() or not any(outputs_dir.iterdir()):
             errors.append(f"{rel}: missing sanitized files in outputs/")
@@ -211,6 +230,14 @@ def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], wa
         for out_file in outputs_dir.rglob("*"):
             if out_file.is_file():
                 check_sanitization(out_file, errors)
+
+
+def validate_markdown_links(errors: list[str]) -> None:
+    """Validate relative markdown links across all markdown documents in the repository."""
+    for md_path in sorted(REPO_ROOT.rglob("*.md")):
+        if ".git" in md_path.parts:
+            continue
+        check_relative_links(md_path, md_path.read_text(encoding="utf-8"), errors)
 
 
 def validate_prompts_freshness(errors: list[str]) -> None:
@@ -230,6 +257,7 @@ def main() -> int:
     validate_sre(errors)
     for domain_name, cfg in DOMAIN_CONFIG.items():
         validate_domain(domain_name, cfg, errors, warnings)
+    validate_markdown_links(errors)
     validate_prompts_freshness(errors)
 
     for w in warnings:
