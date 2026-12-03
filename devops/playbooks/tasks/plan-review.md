@@ -78,20 +78,29 @@ Check for **dead safety flags**: confirm that any `prevent_destroy` or `deletion
 ### Owner / Developer
 - Add missing `moved {}` blocks for refactors, remove hardcoded secrets from `.tfvars`, and split unrelated drift fixes into a separate PR.
 
-### L1 / L2 (IaC reviewer / DevOps engineer)
+### L2 (IaC reviewer / DevOps engineer)
+`[CHANGE]` **Draft a revert PR for an unsafe or broken IaC commit**
+- Blast radius: Prepares a rollback PR in the IaC repository without mutating live cloud state until L3 approves and applies.
+- Minimum profile: L2 DevOps engineer
+- Action: When a recent merge introduced unintended drift or a broken non-stateful change, open a `git revert <SHA>` PR and verify the resulting plan shows zero unexpected destroys before L3 approval.
+- Undo: Close the unmerged revert PR, or revert the revert commit once the underlying fix is ready.
+
+### L3 (Apply, state lock & state surgery)
 `[CHANGE]` **Approve and apply a verified non-destructive plan via CI**
-- Minimum profile: L2 (PR approver on target environment)
+- Blast radius: Modifies target environment cloud resources strictly matching the reviewed `0 to destroy` plan.
+- Minimum profile: L3 senior / platform engineer
 - Action: Confirm `0 to destroy`, verified target account/folder, and clean PR diff; merge PR so the CI runner executes `apply` on the saved plan.
 - Undo: Open a revert PR (`git revert <SHA>`), review the resulting plan, and apply through CI.
 
 `[CHANGE]` **Clear a confirmed stale state lock**
-- Minimum profile: L2 (state backend write access)
-- Action: After verifying the lock's CI run/PID is dead and no apply is running, run `terraform force-unlock <LOCK_ID>` (or clear via CI job) and re-run `plan`.
+- Blast radius: Releases the backend state lock for that workspace/folder; unsafe if an apply is still running.
+- Minimum profile: L3 senior / platform engineer (state backend write access after zero-writer check)
+- Action: After verifying the lock's CI run/PID is dead and no apply is running, back up state if needed, run `terraform force-unlock <LOCK_ID>` (or clear via CI job), and re-run `plan`.
 - Undo: No state mutation occurs; re-running `plan` re-acquires and releases a clean lock automatically.
 
-### L3 (Stateful migration / state surgery)
 `[CHANGE][BREAK-GLASS]` **Backup state and perform targeted state import or `moved` recovery**
-- Minimum profile: L3 (with SRE `on_stop_point` and backup verified)
+- Blast radius: Rebinds state addresses in that workspace/folder without destroying live infrastructure when verified with a zero-diff plan.
+- Minimum profile: L3 senior / platform engineer (with SRE `on_stop_point` and backup verified)
 - Action: Take an immutable backup of remote state (`terraform state pull > backup.tfstate` stored in an encrypted, non-git location), add `import {}` / `moved {}` blocks in HCL, and verify a zero-diff `plan` before any apply.
 - Undo: Restore the pre-change remote state version from backend object versioning if state indexing was corrupted.
 
@@ -100,6 +109,7 @@ Check for **dead safety flags**: confirm that any `prevent_destroy` or `deletion
 Trigger `on_stop_point` and halt immediately if:
 - Any stateful resource shows `# forces replacement` or `- destroy` without an approved migration and backup plan.
 - Target cloud account/project/subscription does not match the PR's stated environment.
+- An L1/L2 reviewer finishes validating a plan that requires `terraform apply`, `terraform force-unlock`, or state surgery (escalate to L3 via `sre/templates/escalation.md`).
 - Someone asks to hand-edit `.tfstate`, run `terraform apply -auto-approve` locally against production, or force-unlock without verifying no apply is in flight.
 - Secrets appear in `.tfvars`, plan stdout, or git diffs.
 
