@@ -86,19 +86,22 @@ Check specifically for:
 ### Owner / Developer
 - Open a PR to fix application bugs, forward-fix schema migrations, or correct `values.yaml` / central config / frontend build args.
 
-### L1 / L2 (GitOps / Kubernetes operator)
+### L2 (GitOps / Kubernetes operator)
 `[CHANGE]` **Revert environment GitOps commit via PR (only after verifying DB migration compatibility)**
+- Blast radius: Rolls back the targeted service manifest/chart version in that single environment after PR merge.
 - Minimum profile: L2 (PR approver on environment repo)
 - Action: Confirm no incompatible DB schema change was applied; revert the offending `Chart.yaml` or `values.yaml` commit via `git revert <SHA>` in the environment repo and let Argo CD/Flux sync cleanly.
 - Undo: Revert the revert commit in the environment repo to re-apply the release once fixed.
 
 `[CHANGE]` **Sync clean GitOps state after confirming diff is safe**
+- Blast radius: Reconciles only the inspected Argo CD/Flux application against its Git target revision.
 - Minimum profile: L2 (Argo CD/Flux sync permission)
 - Action: Review `argocd app diff <APP_NAME>` line-by-line to confirm no unintended deletes/prunes, then trigger sync (`argocd app sync <APP_NAME>` without `--force` or `--prune` unless explicitly reviewed).
 - Undo: Revert the GitOps repo commit to the prior known-good revision and sync.
 
 ### L3 (Emergency mitigation)
 `[CHANGE][BREAK-GLASS]` **Temporarily pause auto-sync during an active P1 containment**
+- Blast radius: Suspends automated GitOps reconciliation for that single application until re-enabled.
 - Minimum profile: L3 (with SRE `on_stop_point` and follow-up PR ticket logged)
 - Action: Disable Argo CD auto-sync on the affected app only while coordinating a P1 forward-fix or DB recovery so the controller does not fight emergency containment; never scale production to `0` replicas.
 - Undo: Reconcile the fix into the GitOps repo via PR and re-enable auto-sync immediately after recovery.

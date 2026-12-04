@@ -225,20 +225,23 @@ Ask only what the logs do not already answer:
 - Fix deterministic code, test, or lockfile regressions on the feature branch and push a new commit.
 - Never disable tests, linters, or security scans just to turn a PR green.
 
-### L1 / L2 (CI pipeline & runner triage)
+### Owner / Developer or L2 (CI pipeline triage)
 `[CHANGE]` **Pin mutable action, orb, or base image to a verified digest/SHA via PR**
-- Minimum profile: L1 (PR to repo; requires code-owner review on protected `main`)
+- Blast radius: Scoped to that workflow or Dockerfile on the target branch; requires code-owner review before merging to `main`.
+- Minimum profile: Owner (developer / repo owner) or L2 DevOps engineer
 - Action: Replace floating tags (`@v1`, `:latest`) with the verified 40-char commit SHA or `image@sha256:...` digest in the workflow/Dockerfile PR.
 - Undo: Revert the PR commit (`git revert <SHA>`) and push to restore the previous reference.
 
+### L3 (Runner fleet, OIDC & supply-chain incident)
 `[CHANGE]` **Rotate expired CI OIDC/token or update runner egress allowlist**
-- Minimum profile: L2 (secrets/IAM or firewall admin)
+- Blast radius: Updates CI authentication trust or runner firewall allowlist for the targeted pipeline/environment.
+- Minimum profile: L3 senior / platform engineer
 - Action: Issue a fresh short-lived OIDC trust or scoped token in the secret store (never commit to git), then trigger a single verification run.
 - Undo: Restore the previous valid secret version in the secret manager if the new credential lacks a required scope (only if the old credential was not leaked).
 
-### L3 (Emergency hotfix bypass / supply-chain incident)
 `[CHANGE][BREAK-GLASS]` **Quarantine compromised runner or disable affected workflow**
-- Minimum profile: L3 (with SRE `on_stop_point` logged)
+- Blast radius: Halts builds on the affected workflow/runner token across the repo or runner pool until forensics and rotation complete.
+- Minimum profile: L3 senior / platform engineer (with SRE `on_stop_point` logged)
 - Action: Disable the compromised workflow/runner token, revoke all secrets accessible to that environment, and preserve logs for forensics.
 - Undo: Re-enable the workflow only after rotating credentials, pinning all third-party actions/images by SHA/digest, and verifying on an isolated staging run.
 
