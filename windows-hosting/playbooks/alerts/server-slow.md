@@ -93,10 +93,10 @@ Apply only after evidence confirms the root cause, one change at a time (`on_che
   - **Undo:** `Stop-WebAppPool -Name '<AppPoolName>'` if crash loop continues.
 
 ### L3 engineer
-- `[CHANGE]` Cap SQL Server `max server memory (MB)` (leaving at least 25–30% or 4 GB for Windows + IIS) via `sp_configure 'max server memory (MB)', <MB>; RECONFIGURE;` after recording the current value.
+- `[CHANGE]` Cap SQL Server `max server memory (MB)` (leaving at least 25–30% or 4 GB for Windows + IIS) via `EXEC sp_configure 'show advanced options', 1; RECONFIGURE; EXEC sp_configure 'max server memory (MB)', <MB>; RECONFIGURE;` after recording the current `value_in_use` (and `show advanced options` value).
   - **Blast radius:** Caps SQL Server buffer pool cleanly online without restarting `sqlservr` (prevents IIS/RDP starvation).
   - **Minimum profile:** L3 engineer
-  - **Undo:** `EXEC sp_configure 'max server memory (MB)', <OLD_VALUE>; RECONFIGURE;`
+  - **Undo:** `EXEC sp_configure 'max server memory (MB)', <OLD_VALUE>; RECONFIGURE;` (and restore `show advanced options` to `0` if previously disabled).
 - `[CHANGE]` Disable open recursion on a public Windows DNS server (`Set-DnsServerRecursion -Enable $false`) after exporting current DNS settings (`Get-DnsServerRecursion` / `Export-CliXml`).
   - **Blast radius:** Stops external recursive DNS queries while keeping authoritative hosted zones serving normally.
   - **Minimum profile:** L3 engineer
@@ -114,6 +114,7 @@ Fire `on_stop_point` (`sre/shared/hooks.md`):
 Fire `on_resolve` (`sre/shared/hooks.md`) once recovery is confirmed:
 
 ```powershell
+Import-Module WebAdministration -ErrorAction SilentlyContinue
 Get-CimInstance Win32_OperatingSystem | Select-Object @{N='FreeGB';E={[math]::Round($_.FreePhysicalMemory/1MB,2)}}
 Get-ChildItem IIS:\AppPools | Where-Object {$_.State -ne 'Started'}
 Invoke-WebRequest -Uri 'https://example.com/' -UseBasicParsing | Select-Object StatusCode

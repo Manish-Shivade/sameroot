@@ -128,6 +128,9 @@ def validate_sre(errors: list[str]) -> None:
         if not (REPO_ROOT / "sre" / "templates" / canonical).exists():
             errors.append(f"sre/templates/{canonical}: missing canonical template")
 
+    for md_path in sorted((REPO_ROOT / "sre").rglob("*.md")):
+        check_sanitization(md_path, errors)
+
     sre_evals = REPO_ROOT / "sre" / "evals"
     cases = [p for p in sorted(sre_evals.glob("*/*")) if p.is_dir()]
     if not cases:
@@ -138,20 +141,36 @@ def validate_sre(errors: list[str]) -> None:
             f = case_dir / req_file
             if not f.exists():
                 errors.append(f"{rel}: missing {req_file}")
-            else:
-                check_sanitization(f, errors)
 
 
 def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], warnings: list[str]) -> None:
     d_root = REPO_ROOT / domain_name
 
-    # Required domain router and shared rules
-    for req_rel in ("SKILL.md", "shared/profiles.md", "shared/safety.md", "shared/correlation.md"):
+    # Required domain router, shared rules, and domain templates
+    required_domain_files = (
+        "SKILL.md",
+        "shared/profiles.md",
+        "shared/safety.md",
+        "shared/correlation.md",
+        "templates/engineer-notes.md",
+        "templates/owner-explanation.md",
+        "templates/support-request.md",
+    )
+    for req_rel in required_domain_files:
         req_path = d_root / req_rel
         if not req_path.exists():
             errors.append(f"{domain_name}/{req_rel}: missing required file")
-        else:
+        elif not req_rel.startswith("templates/"):
             check_sanitization(req_path, errors)
+
+    for extra_dir in ("templates", "cases"):
+        extra_path = d_root / extra_dir
+        if extra_path.exists():
+            for md_file in sorted(extra_path.rglob("*.md")):
+                check_sanitization(md_file, errors)
+    tools_md = d_root / "tools.md"
+    if tools_md.exists():
+        check_sanitization(tools_md, errors)
 
     # Template deduplication check
     for canonical in ("escalation.md", "rca.md"):
@@ -184,6 +203,8 @@ def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], wa
         if fix_match:
             chunks = re.split(r"(?=`\[CHANGE\](?:\[BREAK-GLASS\])?`)", fix_match.group(1))
             for idx, chunk in enumerate(chunks[1:], start=1):
+                if "blast radius:" not in chunk.lower():
+                    errors.append(f"{rel}: [CHANGE] block #{idx} missing 'Blast radius:'")
                 if "Minimum profile:" not in chunk:
                     errors.append(f"{rel}: [CHANGE] block #{idx} missing 'Minimum profile:'")
                 if "Undo:" not in chunk:
