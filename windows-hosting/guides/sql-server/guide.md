@@ -16,7 +16,7 @@ Based on: SQL Server 2019 / 2022 (Express, Web, Standard on Windows Server)   Up
 | Check | Command (read-only) | Expected normal output |
 | --- | --- | --- |
 | **Service & RAM usage** | `Get-Service MSSQL*; Get-Process sqlservr -ErrorAction SilentlyContinue \| Select Name, @{N='RAM_MB';E={[math]::Round($_.WorkingSet64/1MB,1)}}` | `Running`; RAM comfortably below host ceiling (not starving OS/IIS) |
-| **Configured `max server memory`** | `sqlcmd -E -Q "EXEC sp_configure 'show advanced options', 1; SELECT name, value_in_use FROM sys.configurations WHERE name = 'max server memory (MB)';"` | Explicitly capped (e.g., 50–70% of host RAM on shared IIS+SQL box)—**not** `2147483647` |
+| **Configured `max server memory`** | `sqlcmd -E -Q "SELECT name, value_in_use FROM sys.configurations WHERE name = 'max server memory (MB)';"` | Explicitly capped (e.g., 50–70% of host RAM on shared IIS+SQL box)—**not** `2147483647` |
 | **Database size & recovery model** | `sqlcmd -E -Q "SELECT name, recovery_model_desc, state_desc FROM sys.databases;"` | `ONLINE`; Express DBs well below `10 GB`; `FULL` recovery DBs have active log backups |
 | **Transaction log (`.ldf`) pressure** | `sqlcmd -E -Q "DBCC SQLPERF(LOGSPACE);"` | Log sizes proportional to workload; not growing unbounded on `C:\` |
 
