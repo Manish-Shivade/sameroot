@@ -5,7 +5,7 @@ Every cloud playbook names generic read-only actions first. Run official MCP ser
 | Generic cloud action | AWS (MCP / CLI) | Azure (MCP 3.0 `--read-only` / CLI) | Google Cloud (MCP / CLI) |
 | --- | --- | --- | --- |
 | **Check provider health** | AWS Health Dashboard / `aws health describe-events` | Azure Service Health / `az rest` Resource Health | Personalized Service Health / `gcloud` servicehealth |
-| **Inspect org hierarchy & policies** | IAM MCP / `aws organizations list-policies-for-target` | Resource Graph MCP / `az policy assignment list` | `gcloud resource-manager org-policies list` & IAM deny |
+| **Inspect org hierarchy & policies** | IAM MCP / `aws organizations list-policies-for-target` | Resource Graph MCP / `az policy assignment list` | `gcloud org-policies list` & IAM deny |
 | **Query audit logs** | CloudTrail MCP / `aws cloudtrail lookup-events` | Monitor MCP / `az monitor activity-log list` | `gcloud logging read` (Cloud Audit Logs) |
 | **Trace network path** | VPC Reachability Analyzer (`aws ec2 start-network-insights-analysis`) | Network Watcher (`az network watcher test-ip-flow`) | Connectivity Tests (`gcloud network-management connectivity-tests`) |
 | **Inspect billing & cost spikes** | Billing & Cost Management MCP / `aws ce get-cost-and-usage` | Cost Optimization MCP / `az consumption` | Gemini Cloud Assist MCP (read-only cost) / Billing export |

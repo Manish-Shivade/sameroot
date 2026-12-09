@@ -185,10 +185,10 @@ Apply only after evidence confirms the branch, one change at a time (`on_check` 
   - **Undo:** Non-destructive reload; if config fails, restore timestamped backup and `systemctl restart <unit>`.
 
 ### L3 engineer
-- `[CHANGE]` Back up the pool config with a timestamp, raise `pm.max_children` conservatively (+25–50%) only when RAM headroom `>= 30%`, test with `php-fpm -t`, and reload.
+- `[CHANGE]` Back up the pool/panel config with a timestamp, raise `pm.max_children` conservatively (+25–50%) only when RAM headroom `>= 30%` via the panel's persistent config (e.g., `/var/cpanel/userdata/<user>/<domain>.php-fpm.yaml` + `/scripts/php_fpm_config --rebuild` on cPanel, or Plesk/DirectAdmin panel config), test syntax with the panel's `php-fpm -t` binary (see [`guides/php-fpm/guide.md`](../../guides/php-fpm/guide.md)), and reload.
   - **Blast radius:** Raises max memory footprint for that domain pool.
   - **Minimum profile:** L3 engineer
-  - **Undo:** `cp -a <pool.conf.bak.TIMESTAMP> <pool.conf> && systemctl reload <php-fpm-unit>`
+  - **Undo:** `cp -a <config.bak.TIMESTAMP> <config>` (rebuild panel config if applicable) and `systemctl reload <php-fpm-unit>`
 - `[CHANGE]` Temporarily enable MariaDB slow query logging (`SET GLOBAL slow_query_log = 'ON'; SET GLOBAL long_query_time = 2;`) to capture offending queries.
   - **Blast radius:** Minor disk write overhead for queries `> 2s`.
   - **Minimum profile:** L3 engineer
