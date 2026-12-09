@@ -245,7 +245,7 @@ Based on: Google Cloud Organizations/Folders, IAM & Deny Policies, Compute Engin
 
 | Check | Read-only CLI / MCP equivalent | Expected normal output |
 | --- | --- | --- |
-| **Org policies on project** | `gcloud resource-manager org-policies list --project=<project-id>` | Expected constraints (e.g., `compute.vmExternalIpAccess`, `gcp.resourceLocations`) |
+| **Org policies on project** | `gcloud org-policies list --project=<project-id>` | Expected constraints (e.g., `compute.vmExternalIpAccess`, `gcp.resourceLocations`) |
 | **Audit log errors** | `gcloud logging read 'protoPayload.status.code=7' --project=<project-id> --limit=20` | Exact principal, method, and denied resource (`PERMISSION_DENIED`) |
 | **VM status & serial output** | `gcloud compute instances describe <vm> --zone=<zone> --format='value(status)'` & `get-serial-port-output` | `RUNNING` and clean guest boot output |
 | **Network connectivity test** | `gcloud network-management connectivity-tests describe <test-name>` | `REACHABLE` with hop-by-hop firewall/route trace |
@@ -340,7 +340,7 @@ Apply only after evidence confirms the exact branch (`on_check` after each step;
 
 ### Owner, account admin / L2 operator
 - `[CHANGE][BREAK-GLASS]` When a provider **System/Host status check** has failed on a P1/P2 VM (after confirming no ephemeral instance-store data loss and recording static/elastic IP status), perform a clean **Stop → Start** (AWS/GCP) or **Redeploy** (Azure) to move the VM onto healthy underlying hardware.
-  - **Blast radius:** Brief reboot of that single VM; preserves attached persistent disks.
+  - **Blast radius:** Migrates that single VM onto a new host (brief downtime; wipes instance-store/temporary disks and releases non-static public IPs, while preserving attached persistent disks).
   - **Minimum profile:** Owner (account admin) or L2 operator
   - **Undo:** Restore from pre-change disk snapshot if guest OS fails to boot on the new host.
 - `[CHANGE]` When the native path analyzer proves a missing Security Group / NSG / firewall rule or route, propose a least-privilege IaC PR diff scoped only to the required source CIDR and port (never `0.0.0.0/0` for admin ports).

@@ -16,7 +16,7 @@ Based on: Google Cloud Organizations/Folders, IAM & Deny Policies, Compute Engin
 
 | Check | Read-only CLI / MCP equivalent | Expected normal output |
 | --- | --- | --- |
-| **Org policies on project** | `gcloud resource-manager org-policies list --project=<project-id>` | Expected constraints (e.g., `compute.vmExternalIpAccess`, `gcp.resourceLocations`) |
+| **Org policies on project** | `gcloud org-policies list --project=<project-id>` | Expected constraints (e.g., `compute.vmExternalIpAccess`, `gcp.resourceLocations`) |
 | **Audit log errors** | `gcloud logging read 'protoPayload.status.code=7' --project=<project-id> --limit=20` | Exact principal, method, and denied resource (`PERMISSION_DENIED`) |
 | **VM status & serial output** | `gcloud compute instances describe <vm> --zone=<zone> --format='value(status)'` & `get-serial-port-output` | `RUNNING` and clean guest boot output |
 | **Network connectivity test** | `gcloud network-management connectivity-tests describe <test-name>` | `REACHABLE` with hop-by-hop firewall/route trace |

@@ -341,7 +341,7 @@ Apply only after evidence confirms the exact branch (`on_check` after each step;
 
 ### Owner, account admin / L2 operator
 - `[CHANGE][BREAK-GLASS]` When a provider **System/Host status check** has failed on a P1/P2 VM (after confirming no ephemeral instance-store data loss and recording static/elastic IP status), perform a clean **Stop → Start** (AWS/GCP) or **Redeploy** (Azure) to move the VM onto healthy underlying hardware.
-  - **Blast radius:** Brief reboot of that single VM; preserves attached persistent disks.
+  - **Blast radius:** Migrates that single VM onto a new host (brief downtime; wipes instance-store/temporary disks and releases non-static public IPs, while preserving attached persistent disks).
   - **Minimum profile:** Owner (account admin) or L2 operator
   - **Undo:** Restore from pre-change disk snapshot if guest OS fails to boot on the new host.
 - `[CHANGE]` When the native path analyzer proves a missing Security Group / NSG / firewall rule or route, propose a least-privilege IaC PR diff scoped only to the required source CIDR and port (never `0.0.0.0/0` for admin ports).
