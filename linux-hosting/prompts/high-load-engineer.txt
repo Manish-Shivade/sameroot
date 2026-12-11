@@ -326,7 +326,7 @@ Apply only after evidence confirms the cause, one change at a time (`on_check` a
   - **Undo:** `csf -tr 203.0.113.45`
 
 ### L3 engineer
-- `[CHANGE]` Back up config with a timestamp and right-size overcommitted `pm.max_children` or `MaxRequestWorkers` via the panel's persistent config/includes (cPanel userdata/WHM includes, Plesk vhost directives, or DirectAdmin CustomBuild) when OOM/swap thrashing is proven, test syntax (`php-fpm -t` / `apachectl -t`), and reload.
+- `[CHANGE]` Back up config with a timestamp and right-size overcommitted `pm.max_children` or `MaxRequestWorkers` via the panel's persistent config/includes (cPanel userdata/WHM includes, Plesk vhost directives, or DirectAdmin CustomBuild) when OOM/swap thrashing is proven, test syntax (panel `php-fpm -t` binary per [`guides/php-fpm/guide.md`](../../guides/php-fpm/guide.md) or `apachectl -t`), and reload.
   - **Blast radius:** Caps peak worker concurrency to keep host within physical RAM.
   - **Minimum profile:** L3 engineer
   - **Undo:** Restore timestamped backup (`cp -a <conf.bak.TIMESTAMP> <conf>`), rebuild panel config if applicable, and reload the service unit.
