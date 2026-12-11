@@ -142,6 +142,9 @@ def validate_sre(errors: list[str]) -> None:
             f = case_dir / req_file
             if not f.exists():
                 errors.append(f"{rel}: missing {req_file}")
+        for eval_file in sorted(case_dir.rglob("*")):
+            if eval_file.is_file() and eval_file.suffix != ".md":
+                check_sanitization(eval_file, errors)
 
 
 def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], warnings: list[str]) -> None:
@@ -203,6 +206,8 @@ def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], wa
         fix_match = re.search(r"^## Fix by profile\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
         if fix_match:
             chunks = re.split(r"(?=`\[CHANGE\](?:\[BREAK-GLASS\])?`)", fix_match.group(1))
+            if len(chunks) < 2:
+                errors.append(f"{rel}: '## Fix by profile' must contain at least one [CHANGE] block")
             for idx, chunk in enumerate(chunks[1:], start=1):
                 if "blast radius:" not in chunk.lower():
                     errors.append(f"{rel}: [CHANGE] block #{idx} missing 'Blast radius:'")
@@ -230,9 +235,14 @@ def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], wa
         if not upd_match:
             errors.append(f"{rel}: missing 'Updated: YYYY-MM-DD' date")
         else:
-            age_days = (today - date.fromisoformat(upd_match.group(1))).days
-            if age_days > 180:
-                warnings.append(f"{rel}: guide is {age_days} days old (>180 days)")
+            try:
+                updated_date = date.fromisoformat(upd_match.group(1))
+            except ValueError:
+                errors.append(f"{rel}: invalid 'Updated:' date '{upd_match.group(1)}'")
+            else:
+                age_days = (today - updated_date).days
+                if age_days > 180:
+                    warnings.append(f"{rel}: guide is {age_days} days old (>180 days)")
 
     # Domain evals
     eval_cases = [p for p in sorted((d_root / "evals").glob("*/*")) if p.is_dir()]
@@ -253,6 +263,17 @@ def validate_domain(domain_name: str, cfg: dict[str, str], errors: list[str], wa
         for out_file in outputs_dir.rglob("*"):
             if out_file.is_file():
                 check_sanitization(out_file, errors)
+
+
+def validate_root_and_docs(errors: list[str]) -> None:
+    """Verify top-level markdown files, design docs, and GitHub templates stay sanitized."""
+    for md_path in sorted(REPO_ROOT.glob("*.md")):
+        check_sanitization(md_path, errors)
+    for sub_dir in ("docs", ".github"):
+        sub_path = REPO_ROOT / sub_dir
+        if sub_path.exists():
+            for md_path in sorted(sub_path.rglob("*.md")):
+                check_sanitization(md_path, errors)
 
 
 def validate_markdown_links(errors: list[str]) -> None:
@@ -288,6 +309,7 @@ def main() -> int:
     warnings: list[str] = []
 
     validate_sre(errors)
+    validate_root_and_docs(errors)
     for domain_name, cfg in DOMAIN_CONFIG.items():
         validate_domain(domain_name, cfg, errors, warnings)
     validate_markdown_links(errors)
