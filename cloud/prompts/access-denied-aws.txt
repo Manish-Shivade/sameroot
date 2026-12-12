@@ -245,7 +245,7 @@ Based on: AWS Organizations, IAM, EC2, VPC, CloudTrail, Cost Explorer, AWS MCP S
 
 | Check | Read-only CLI / MCP equivalent | Expected normal output |
 | --- | --- | --- |
-| **Provider health** | `aws health describe-events --filter eventStatusCodes=open` (or AWS Health Dashboard) | No open regional/service events affecting target region |
+| **Provider health** | `aws health describe-events --region us-east-1 --filter eventStatusCodes=open` (or AWS Health Dashboard) | No open regional/service events affecting target region |
 | **Hierarchy SCPs** | `aws organizations list-policies-for-target --target-id <acct-or-ou> --filter SERVICE_CONTROL_POLICY` | Expected guardrails; check for explicit `Deny` statements |
 | **Audit log lookup** | `aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=<Event> --max-results 20` | Shows exact `userIdentity`, `sourceIPAddress`, `errorCode`, `awsRegion` |
 | **EC2 status checks** | `aws ec2 describe-instance-status --instance-ids <i-id>` | Both `SystemStatus` and `InstanceStatus` = `ok` |
