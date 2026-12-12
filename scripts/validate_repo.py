@@ -115,6 +115,26 @@ def validate_sre(errors: list[str]) -> None:
     if not (REPO_ROOT / "SKILL.md").exists():
         errors.append("Missing root SKILL.md router.")
 
+    required_sre_files = (
+        "SKILL.md",
+        "owner-is-it-me.md",
+        "tools.md",
+        "shared/incident-timeline.md",
+        "shared/priority.md",
+        "shared/security-stop.md",
+        "shared/modes.md",
+        "shared/ai-duties.md",
+        "shared/hooks.md",
+        "templates/incident-timeline.md",
+        "templates/status-update.md",
+        "templates/owner-customer-notice.md",
+        "templates/escalation.md",
+        "templates/rca.md",
+    )
+    for req_rel in required_sre_files:
+        if not (REPO_ROOT / "sre" / req_rel).exists():
+            errors.append(f"sre/{req_rel}: missing required file")
+
     for rel_path, required_sections in SRE_PHASE_SECTIONS.items():
         path = REPO_ROOT / rel_path
         if not path.exists():
@@ -124,10 +144,6 @@ def validate_sre(errors: list[str]) -> None:
         for sec in required_sections:
             if sec not in headings:
                 errors.append(f"{rel_path}: missing required section '## {sec}'")
-
-    for canonical in ("escalation.md", "rca.md"):
-        if not (REPO_ROOT / "sre" / "templates" / canonical).exists():
-            errors.append(f"sre/templates/{canonical}: missing canonical template")
 
     for md_path in sorted((REPO_ROOT / "sre").rglob("*.md")):
         check_sanitization(md_path, errors)
