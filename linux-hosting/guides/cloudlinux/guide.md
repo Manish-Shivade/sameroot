@@ -19,7 +19,7 @@ Based on: CloudLinux OS 8 / 9 (LVE Manager)   Updated: 2026-11-28
 | **Recent faults (all users)** | `lveinfo --period=1h --by-fault=any --limit=10` | `0` in `CPUf`, `EPf`, `NPROCf`, `PMEMf`, `IOf` columns |
 | **Single account history** | `lveinfo --user=<acct> --period=24h --time-unit=1h` | Usage stays below limits; zero faults |
 | **Live LVE pressure** | `lvetop` (interactive, `q` to quit) | No account pinned at `100%` CPU or max `EP` |
-| **Account limits** | `lvectl list-user <acct>` | Displays configured `SPEED`, `PMEM`, `IO`, `IOPS`, `EP`, `NPROC` |
+| **Account limits** | `lvectl list-user \| grep -w <acct>` | Displays configured `SPEED`, `PMEM`, `IO`, `IOPS`, `EP`, `NPROC` |
 
 ## Common failures
 

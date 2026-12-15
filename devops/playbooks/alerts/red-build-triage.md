@@ -38,8 +38,8 @@ glab ci list --per-page 10
 glab ci trace <JOB_ID>
 
 # CircleCI (read-only)
-circleci workflow list
-# Inspect failed job logs via CircleCI MCP or API GET
+circleci run list
+circleci run get <RUN_ID> --failure-report
 
 # Jenkins (read-only)
 # Fetch consoleText for the failed build number via Jenkins MCP or read-only API

@@ -16,12 +16,13 @@ Based on: Azure Management Groups, Entra ID / RBAC, Azure Policy, Virtual Machin
 
 | Check | Read-only CLI / MCP (`--read-only`) equivalent | Expected normal output |
 | --- | --- | --- |
-| **Provider health** | `az rest --method get --url "https://management.azure.com/subscriptions/<sub-id>/providers/Microsoft.ResourceHealth/availabilityStatuses?api-version=2023-07-01-preview"` | Resources report `Available` (no active Azure Service Health / host outage) |
+| **Provider health** | `az rest --method get --url "https://management.azure.com/subscriptions/<sub-id>/providers/Microsoft.ResourceHealth/availabilityStatuses?api-version=2024-02-01"` | Resources report `Available` (no active Azure Service Health / host outage) |
 | **Policy assignments** | `az policy assignment list --scope /subscriptions/<sub-id>` | Expected guardrails; inspect `Deny` effect assignments |
 | **Activity Log lookup** | `az monitor activity-log list --offset 6h --status Failed --max-events 20` | Exact `caller`, `operationName`, `statusMessage` (`AuthorizationFailed` / `RequestDisallowedByPolicy`) |
 | **VM status & health** | `az vm get-instance-view --resource-group <rg> --name <vm> --query instanceView.statuses` | `PowerState/running` and `ProvisioningState/succeeded` |
 | **Network path verify** | `az network watcher test-ip-flow --direction Inbound --protocol TCP --local <vm-ip>:<port> --remote <src-ip>:50000 --vm <vm> -g <rg>` | `Access: Allow` with matching NSG rule name |
 | **Boot diagnostics** | `az vm boot-diagnostics get-boot-log --resource-group <rg> --name <vm>` | Clean boot log (no kernel panic / Windows Recovery loop) |
+| **All-region cost check** | `az rest --method post --url "https://management.azure.com/subscriptions/<sub-id>/providers/Microsoft.CostManagement/query?api-version=2023-11-01" --body '{"type":"ActualCost","timeframe":"MonthToDate","dataset":{"granularity":"Daily","aggregation":{"totalCost":{"name":"PreTaxCost","function":"Sum"}},"grouping":[{"type":"Dimension","name":"ResourceLocation"},{"type":"Dimension","name":"ServiceName"}]}}'` | Spend concentrated only in approved regions and services |
 
 ## Common failures
 
