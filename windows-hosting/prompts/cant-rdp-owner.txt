@@ -122,9 +122,9 @@ Get-Service TermService, UmRdpService, SessionEnv
 Get-NetTCPConnection -LocalPort 3389 -State Listen -ErrorAction SilentlyContinue
 Get-PSDrive C | Select-Object Name, @{N='FreeGB';E={[math]::Round($_.Free/1GB,2)}}
 
-# 3. Check recent RDP/RDS & Licensing events (use Get-WinEvent, never Get-EventLog)
+# 3. Check recent RDP session & RD Session Host licensing/grace-period events (use Get-WinEvent, never Get-EventLog)
 Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational' -MaxEvents 15 | Select-Object TimeCreated, Id, Message
-Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-Licensing/Operational' -MaxEvents 10 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Id, Message
+Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-RemoteConnectionManager/Admin' -MaxEvents 10 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Id, Message
 ```
 
 **Normal baseline:** `TermService` is `Running`, port `3389` (or configured custom port) is `Listen`, `qwinsta` has fewer than 2 active/disconnected RDP sessions (on non-RDS servers), and `C:\` has `> 5 GB` free.

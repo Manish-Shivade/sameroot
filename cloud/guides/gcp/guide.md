@@ -17,10 +17,11 @@ Based on: Google Cloud Organizations/Folders, IAM & Deny Policies, Compute Engin
 | Check | Read-only CLI / MCP equivalent | Expected normal output |
 | --- | --- | --- |
 | **Provider health** | `gcloud service-health events list --project=<project-id> --location=global --filter='state=ACTIVE'` | Empty (no active Personalized Service Health incidents affecting project) |
-| **Org policies on project** | `gcloud org-policies list --project=<project-id>` | Expected constraints (e.g., `compute.vmExternalIpAccess`, `gcp.resourceLocations`) |
+| **Org policies on project** | `gcloud org-policies list --project=<project-id>` (and `gcloud org-policies describe <constraint> --project=<project-id> --effective` for inherited rules) | Expected constraints (e.g., `compute.vmExternalIpAccess`, `gcp.resourceLocations`) |
 | **Audit log errors** | `gcloud logging read 'protoPayload.status.code=7' --project=<project-id> --limit=20` | Exact principal, method, and denied resource (`PERMISSION_DENIED`) |
 | **VM status & serial output** | `gcloud compute instances describe <vm> --zone=<zone> --format='value(status)'` & `get-serial-port-output` | `RUNNING` and clean guest boot output |
 | **Network connectivity test** | `gcloud network-management connectivity-tests describe <test-name>` | `REACHABLE` with hop-by-hop firewall/route trace |
+| **All-region cost check** | ``bq query --use_legacy_sql=false 'SELECT location.region, service.description, ROUND(SUM(cost), 2) AS total_cost FROM `<project>.<dataset>.gcp_billing_export_v1_<billing_id>` WHERE invoice.month = "<YYYYMM>" GROUP BY 1, 2 ORDER BY 3 DESC'`` (or Gemini Cloud Assist MCP) | Spend concentrated only in approved regions and services |
 
 ## Common failures
 
@@ -28,7 +29,7 @@ Based on: Google Cloud Organizations/Folders, IAM & Deny Policies, Compute Engin
 | --- | --- | --- |
 | `PERMISSION_DENIED` despite Project Editor/Owner | Inherited **IAM Deny Policy** (always wins over Allow) or **Organization Policy** constraint on parent Folder/Org | Inspect with Policy Troubleshooter; propose scoped IaC PR exemption (L3) |
 | Can't SSH into Compute Engine VM | Missing OS Login IAM role (`roles/compute.osLogin`), IAP firewall rule (`35.235.240.0/20`), or hierarchical firewall policy drop | Run Connectivity Test first; fix via IaC PR (never open `0.0.0.0/0` on port 22) |
-| Sudden Compute/GPU spend in unused region | Leaked service account JSON key abused across regions | Run `sre/shared/security-stop.md` + `[CHANGE][BREAK-GLASS]` `gcloud iam service-accounts keys disable` immediately |
+| Sudden Compute/GPU spend in unused region | Leaked service account JSON key abused across regions | Run `sre/shared/security-stop.md` + `[CHANGE][BREAK-GLASS]` `gcloud iam service-accounts keys disable <key-id> --iam-account=<sa-email>` immediately |
 
 ## Pain points
 

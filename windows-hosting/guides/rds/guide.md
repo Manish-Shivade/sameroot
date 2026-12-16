@@ -8,7 +8,7 @@ Based on: Windows Server 2019 / 2022 / 2025 (Admin RDP & RDS Session Host)   Upd
 | --- | --- | --- |
 | **Core services** | `TermService`, `UmRdpService`, `SessionEnv` | `TermService`, `UmRdpService`, `SessionEnv`, `TermServLicensing` |
 | **Default port** | TCP `3389` (often custom port on hardened hosts) | TCP `3389` (or RD Gateway HTTPS `443`) |
-| **Primary logs** | `Microsoft-Windows-TerminalServices-LocalSessionManager/Operational` | Above + `Microsoft-Windows-TerminalServices-Licensing/Operational` |
+| **Primary logs** | `Microsoft-Windows-TerminalServices-LocalSessionManager/Operational` | Above + `Microsoft-Windows-TerminalServices-RemoteConnectionManager/Admin` (Session Host) & `TerminalServices-Licensing/Operational` (License Server) |
 | **Session limit** | **2 concurrent admin sessions** max | Governed by installed RDS CALs (120-day grace period without license server) |
 
 ## Health checks
@@ -18,7 +18,7 @@ Based on: Windows Server 2019 / 2022 / 2025 (Admin RDP & RDS Session Host)   Upd
 | **Active & disconnected sessions** | `qwinsta` | `< 2` sessions in `Active`/`Disc` on standard Admin RDP servers |
 | **RDP listener & port** | `Get-NetTCPConnection -LocalPort 3389 -State Listen` | State `Listen` owned by `TermService` (`svchost`) |
 | **Firewall rule status** | `Get-NetFirewallRule -DisplayGroup 'Remote Desktop' \| Select Name, Enabled, Direction, Action` | Enabled = `True` (scoped to trusted IPs where hardened) |
-| **Recent session/licensing events** | `Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational' -MaxEvents 15` | Clean logon/logoff events; no licensing expiry errors |
+| **Recent session/licensing events** | `Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational' -MaxEvents 15` (and `Microsoft-Windows-TerminalServices-RemoteConnectionManager/Admin` for Session Host grace/licensing) | Clean logon/logoff events; no `1128`/`1129` licensing expiry errors |
 
 ## Common failures
 
@@ -32,7 +32,7 @@ Based on: Windows Server 2019 / 2022 / 2025 (Admin RDP & RDS Session Host)   Upd
 
 - **Always try `mstsc /admin` for emergency L3 access** when an RDS licensing error blocks normal logins—it connects to the administrative console session without needing an RDS CAL.
 - **Never disable NLA or open TCP `3389` to `0.0.0.0/0` as a quick fix:** Public `3389` without NLA gets brute-forced within minutes and is a primary ransomware entry vector.
-- **Always use `Get-WinEvent`:** `Get-EventLog` cannot read `TerminalServices-*` operational logs.
+- **Always use `Get-WinEvent`:** `Get-EventLog` cannot read `TerminalServices-*` operational/admin logs, and check `TerminalServices-RemoteConnectionManager/Admin` (not `TerminalServices-Licensing/Operational`) for grace-period errors (`1128`/`1129`) on an RD Session Host.
 
 ## Version notes
 
