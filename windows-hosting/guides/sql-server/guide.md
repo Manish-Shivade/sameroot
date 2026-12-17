@@ -6,7 +6,7 @@ Based on: SQL Server 2019 / 2022 (Express, Web, Standard on Windows Server)   Up
 
 | Attribute | SQL Server Express | SQL Server Web / Standard |
 | --- | --- | --- |
-| **Systemd / Windows service** | `MSSQL$SQLEXPRESS` (named instance) | `MSSQLSERVER` (default) or `MSSQL$<INSTANCE>` |
+| **Windows service** | `MSSQL$SQLEXPRESS` (named instance) | `MSSQLSERVER` (default) or `MSSQL$<INSTANCE>` |
 | **Process** | `sqlservr.exe` | `sqlservr.exe` |
 | **Hard edition limits** | **10 GB max per database**, **~1.4 GB RAM** buffer pool cap, 4 cores | Full OS RAM (up to 128 GB Standard / 64 GB Web) |
 | **Error log path** | `C:\Program Files\Microsoft SQL Server\MSSQL*.SQLEXPRESS\MSSQL\Log\ERRORLOG` | `C:\Program Files\Microsoft SQL Server\MSSQL*.MSSQLSERVER\MSSQL\Log\ERRORLOG` |
@@ -16,7 +16,7 @@ Based on: SQL Server 2019 / 2022 (Express, Web, Standard on Windows Server)   Up
 | Check | Command (read-only) | Expected normal output |
 | --- | --- | --- |
 | **Service & RAM usage** | `Get-Service MSSQL*; Get-Process sqlservr -ErrorAction SilentlyContinue \| Select Name, @{N='RAM_MB';E={[math]::Round($_.WorkingSet64/1MB,1)}}` | `Running`; RAM comfortably below host ceiling (not starving OS/IIS) |
-| **Configured `max server memory`** | `sqlcmd -E -Q "SELECT name, value_in_use FROM sys.configurations WHERE name = 'max server memory (MB)';"` | Explicitly capped (e.g., 50–70% of host RAM on shared IIS+SQL box)—**not** `2147483647` |
+| **Configured `max server memory`** | `sqlcmd -E -Q "SELECT name, value_in_use FROM sys.configurations WHERE name = 'max server memory (MB)';"` (add `-S .\<INSTANCE>`, e.g. `-S .\SQLEXPRESS`, for named instances) | Explicitly capped (e.g., 50–70% of host RAM on shared IIS+SQL box)—**not** `2147483647` |
 | **Database size & recovery model** | `sqlcmd -E -Q "SELECT name, recovery_model_desc, state_desc FROM sys.databases;"` | `ONLINE`; Express DBs well below `10 GB`; `FULL` recovery DBs have active log backups |
 | **Transaction log (`.ldf`) pressure** | `sqlcmd -E -Q "DBCC SQLPERF(LOGSPACE);"` | Log sizes proportional to workload; not growing unbounded on `C:\` |
 
