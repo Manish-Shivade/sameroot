@@ -25,7 +25,7 @@ Based on: CloudLinux OS 8 / 9 (LVE Manager)   Updated: 2026-11-28
 
 | Symptom | Cause | Fix (see playbook for `[CHANGE]` & profile rules) |
 | --- | --- | --- |
-| Site returns intermittent `503 Service Unavailable` while server load is low | Account hit **Entry Processes (`EPf`)** limit (too many concurrent PHP/CGI requests) | Check access logs for bot flood or slow PHP/DB holding connections open; do not raise EP blindly |
+| Site returns intermittent `508 Resource Limit Is Reached` or `503 Service Unavailable` while server load is low | Account hit **Entry Processes (`EPf`)** limit (too many concurrent PHP/CGI requests) | Check access logs for bot flood or slow PHP/DB holding connections open; do not raise EP blindly |
 | Site feels sluggish on every dynamic page, no HTTP 500/503 | Account pinned at **CPU (`SPEED`)** or **I/O** limit—CloudLinux throttles rather than killing | Identify CPU/IO-heavy PHP scripts, cron jobs, or plugins; review plan limits if traffic is legitimate |
 | PHP fatal `Out of memory` or `500`/`503` spikes | Account hit **Physical Memory (`PMEMf`)** limit | Measure PHP worker RSS, reduce heavy plugins/object cache bloat, or upgrade plan limit |
 
