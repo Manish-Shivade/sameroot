@@ -257,7 +257,7 @@ terraform show -no-color tfplan.binary
 - **Unexpected `# forces replacement` (`-/+`):** Modifying an immutable attribute (subnet CIDR, DB engine family, KMS key spec) or renaming a resource without a `moved {}` block plans a destructive recreate.
 - **State lock contention (`Error acquiring the state lock`):** Another CI run is actively applying, or a crashed run left a stale lock. Verify the lock holder's run URL/PID is dead before ever considering `force-unlock`.
 - **Console drift:** Manual cloud console changes made during an incident reappear as reversions in the next unrelated PR's plan.
-- **Provider / lockfile mismatch:** Missing or uncommited `.terraform.lock.hcl` causes CI and local runs to pull different provider minor versions with subtle schema changes.
+- **Provider / lockfile mismatch:** Missing or uncommitted `.terraform.lock.hcl` causes CI and local runs to pull different provider minor versions with subtle schema changes.
 - **Wrong-environment apply:** Running from the wrong env folder or with the wrong `AWS_PROFILE` / Azure subscription / GCP project.
 
 ## Pain points
@@ -269,7 +269,7 @@ terraform show -no-color tfplan.binary
 ## Version notes
 
 - **OpenTofu 1.7–1.8+:** Supports client-side state encryption (`encryption {}` block) and early variable evaluation in backend/module blocks.
-- **Terraform 1.9–1.10+:** Supports native S3 state locking (`use_lockfile = true`), `import {}` and `removed {}` declarative blocks (prefer these over imperative `terraform state rm` / `terraform import`).
+- **Terraform 1.10+:** Supports native S3 state locking (`use_lockfile = true`; unsupported in 1.9). Declarative `import {}` (1.5+) and `removed {}` (1.7+) blocks replace imperative `terraform import` / `terraform state rm`.
 
 ## References
 
