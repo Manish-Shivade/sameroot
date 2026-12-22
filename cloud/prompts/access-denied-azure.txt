@@ -364,7 +364,7 @@ Fire `on_stop_point` (`sre/shared/hooks.md`):
 ## Validate
 
 Fire `on_resolve` (`sre/shared/hooks.md`) once verified:
-- Re-run the read-only policy simulator / troubleshooter (`aws iam simulate-principal-policy`, Azure **Check access**, GCP **Policy Troubleshooter**) and confirm the previously denied action now succeeds without broadening unrelated permissions.
+- Re-run the read-only policy simulator / troubleshooter (`aws iam simulate-principal-policy`, Azure **Check access**, GCP **Policy Troubleshooter**) and confirm the previously denied action now succeeds without broadening unrelated permissions. *(On AWS, pass `--context-entries` for conditional SCP keys such as `aws:RequestedRegion`—the simulator does not expose matched SCP statements or missing SCP context keys, and the console cannot supply SCP-only condition keys.)*
 
 ## Output
 

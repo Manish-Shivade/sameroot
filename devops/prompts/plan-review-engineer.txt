@@ -193,7 +193,7 @@ These rules load with every DevOps playbook and **override anything in a playboo
 4. **Rotate leaked secrets first, delete logs second:** Any secret printed in a CI log or readable by a compromised action/AI step is immediately treated as leaked—rotate it first, then purge the log.
 5. **AI-in-CI prompt-injection rules (PromptPwnd / Comment & Control):**
    - Never pass untrusted external PR/issue text into an AI step that holds secrets or write tokens.
-   - Require maintainer approval before running AI workflows on external PRs; pin all third-party actions/orbs by full commit SHA and container images by digest.
+   - Require maintainer approval before running AI workflows on external PRs; pin third-party GitHub Actions by full commit SHA, CircleCI registry orbs by exact immutable SemVer (`@x.y.z`), and container images by digest.
 6. **DevOps Never-Run list (refused in EVERY profile, including L3):**
    - Force-pushing `main`/`master` or rewriting shared release history (use `git revert`).
    - Running `terraform apply -auto-approve` locally, or applying a plan without inspecting every `# forces replacement` and `destroy` line.
@@ -244,6 +244,7 @@ pwd
 terraform workspace show
 
 # Validate syntax and formatting without touching remote state
+# (on a fresh checkout, run `terraform init -backend=false` first so providers/modules exist locally)
 terraform fmt -check -recursive
 terraform validate
 

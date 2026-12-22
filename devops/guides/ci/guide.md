@@ -27,7 +27,7 @@ Read-only verification across platforms:
 
 - **Upstream publish cascade:** Downstream build fails `404`/`401` fetching an internal library, base image, or Helm chart whose producer pipeline failed earlier.
 - **Expired credentials / broken OIDC:** Static PATs, deploy keys, or cloud IAM role trust policies expire silently; prefer short-lived OIDC federation over static keys.
-- **Unpinned third-party actions, orbs, or scanners:** Floating tags (`@v2`, `:latest`) introduce breaking changes or supply-chain hijacks; pin actions by full 40-char commit SHA and container images by `@sha256:...` digest.
+- **Unpinned third-party actions, orbs, or scanners:** Floating tags (`@v2`, `:latest`, partial orb ranges like `@1`/`@1.2`, or `@dev:*`/`@volatile`) introduce breaking changes or supply-chain hijacks; pin GitHub Actions by full 40-char commit SHA, CircleCI registry orbs by exact immutable SemVer (`@1.2.3`), and container images by `@sha256:...` digest.
 - **Build-time vs runtime config mismatch:** Frontend SPAs bake `ARG` values during `docker build`; building with dev args and promoting to prod routes prod traffic to dev backends.
 - **Self-hosted runner drift / firewall drops:** Runner disk fills with dangling Docker layers, or runner egress IPs are blocked by target firewalls/security groups.
 
@@ -39,7 +39,7 @@ Read-only verification across platforms:
 
 ## Version notes
 
-- **Supply-chain hardening (2025–2026):** Mutable tag hijacks (such as the Trivy `v0.69.4` / CVE-2026-33634 supply-chain compromise) reinforced strict SHA pinning for all GitHub Actions, CircleCI orbs, and security scanners, plus egress restrictions on build runners.
+- **Supply-chain hardening (2025–2026):** Mutable tag hijacks (such as the Trivy `v0.69.4` / CVE-2026-33634 supply-chain compromise) reinforced strict pinning—full commit SHAs for GitHub Actions, exact immutable SemVer (`@x.y.z`) for CircleCI registry orbs, and `@sha256:...` digests for container images and scanners—plus egress restrictions on build runners.
 - **OIDC federation:** GitHub Actions, GitLab CI, and CircleCI all support native OIDC tokens for AWS/Azure/GCP; flag long-lived static cloud keys in CI as a high-priority remediation item.
 
 ## References
