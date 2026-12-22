@@ -76,7 +76,7 @@ Ask only what the logs do not already answer:
 
 - **Downstream cascade masquerading as an app bug:** Service B fails `npm ci` / `mvn package` / `docker build` because upstream Service A's publish job failed 10 minutes earlier. Always check upstream publish jobs first.
 - **Blind rerun hiding a real regression or secret leak:** Clicking "Rerun failed jobs" without reading the log wastes runner minutes and can re-trigger destructive or leaking steps.
-- **Unpinned `:latest` or mutable tag drift:** A workflow that passed yesterday with zero code changes breaks today because a base image, GitHub Action (`@v2` instead of full 40-char SHA), or CircleCI orb shifted upstream.
+- **Unpinned `:latest` or mutable tag drift:** A workflow that passed yesterday with zero code changes breaks today because a base image, GitHub Action (`@v2` instead of full 40-char SHA), or mutable CircleCI orb reference (partial `@1`/`@1.2` or `@dev:*`/`@volatile` instead of exact `@x.y.z`) shifted upstream.
 - **Baked build-time config mismatch:** A frontend Docker build succeeds with dev `ARG` values baked in, or fails in prod because a build-time variable was only added to runtime Helm `values.yaml`.
 - **Firewall blocking CI runner:** Build fails on `curl`/`ssh`/registry push with `connection timed out` — looks like a dead target server, but the runner's egress IP was dropped from the target firewall/WAF/security group.
 - **AI-in-CI prompt injection:** An external PR title, comment, or issue body manipulates an AI triage/review step in CI into exfiltrating secrets or running shell commands. Never pass untrusted PR text into an AI step that holds write tokens or secrets.
@@ -88,10 +88,10 @@ Ask only what the logs do not already answer:
 - Never disable tests, linters, or security scans just to turn a PR green.
 
 ### Owner / Developer or L2 (CI pipeline triage)
-`[CHANGE]` **Pin mutable action, orb, or base image to a verified digest/SHA via PR**
+`[CHANGE]` **Pin mutable action, orb, or base image to an immutable ref via PR**
 - Blast radius: Scoped to that workflow or Dockerfile on the target branch; requires code-owner review before merging to `main`.
 - Minimum profile: Owner (developer / repo owner) or L2 DevOps engineer
-- Action: Replace floating tags (`@v1`, `:latest`) with the verified 40-char commit SHA or `image@sha256:...` digest in the workflow/Dockerfile PR.
+- Action: Replace floating tags with the immutable equivalent in the workflow/Dockerfile PR: full 40-char commit SHA for GitHub Actions (`@v1` → `@<40-char-sha>`), exact SemVer for CircleCI registry orbs (`@1`/`@1.2` → `@1.2.3`), or `image@sha256:...` digest for container images (`:latest`).
 - Undo: Revert the PR commit (`git revert <SHA>`) and push to restore the previous reference.
 
 ### L3 (Runner fleet, OIDC & supply-chain incident)

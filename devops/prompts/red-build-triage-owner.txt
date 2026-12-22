@@ -40,7 +40,7 @@ These rules load with every DevOps playbook and **override anything in a playboo
 4. **Rotate leaked secrets first, delete logs second:** Any secret printed in a CI log or readable by a compromised action/AI step is immediately treated as leaked—rotate it first, then purge the log.
 5. **AI-in-CI prompt-injection rules (PromptPwnd / Comment & Control):**
    - Never pass untrusted external PR/issue text into an AI step that holds secrets or write tokens.
-   - Require maintainer approval before running AI workflows on external PRs; pin all third-party actions/orbs by full commit SHA and container images by digest.
+   - Require maintainer approval before running AI workflows on external PRs; pin third-party GitHub Actions by full commit SHA, CircleCI registry orbs by exact immutable SemVer (`@x.y.z`), and container images by digest.
 6. **DevOps Never-Run list (refused in EVERY profile, including L3):**
    - Force-pushing `main`/`master` or rewriting shared release history (use `git revert`).
    - Running `terraform apply -auto-approve` locally, or applying a plan without inspecting every `# forces replacement` and `destroy` line.
@@ -97,7 +97,7 @@ Read-only verification across platforms:
 
 - **Upstream publish cascade:** Downstream build fails `404`/`401` fetching an internal library, base image, or Helm chart whose producer pipeline failed earlier.
 - **Expired credentials / broken OIDC:** Static PATs, deploy keys, or cloud IAM role trust policies expire silently; prefer short-lived OIDC federation over static keys.
-- **Unpinned third-party actions, orbs, or scanners:** Floating tags (`@v2`, `:latest`) introduce breaking changes or supply-chain hijacks; pin actions by full 40-char commit SHA and container images by `@sha256:...` digest.
+- **Unpinned third-party actions, orbs, or scanners:** Floating tags (`@v2`, `:latest`, partial orb ranges like `@1`/`@1.2`, or `@dev:*`/`@volatile`) introduce breaking changes or supply-chain hijacks; pin GitHub Actions by full 40-char commit SHA, CircleCI registry orbs by exact immutable SemVer (`@1.2.3`), and container images by `@sha256:...` digest.
 - **Build-time vs runtime config mismatch:** Frontend SPAs bake `ARG` values during `docker build`; building with dev args and promoting to prod routes prod traffic to dev backends.
 - **Self-hosted runner drift / firewall drops:** Runner disk fills with dangling Docker layers, or runner egress IPs are blocked by target firewalls/security groups.
 
@@ -109,7 +109,7 @@ Read-only verification across platforms:
 
 ## Version notes
 
-- **Supply-chain hardening (2025–2026):** Mutable tag hijacks (such as the Trivy `v0.69.4` / CVE-2026-33634 supply-chain compromise) reinforced strict SHA pinning for all GitHub Actions, CircleCI orbs, and security scanners, plus egress restrictions on build runners.
+- **Supply-chain hardening (2025–2026):** Mutable tag hijacks (such as the Trivy `v0.69.4` / CVE-2026-33634 supply-chain compromise) reinforced strict pinning—full commit SHAs for GitHub Actions, exact immutable SemVer (`@x.y.z`) for CircleCI registry orbs, and `@sha256:...` digests for container images and scanners—plus egress restrictions on build runners.
 - **OIDC federation:** GitHub Actions, GitLab CI, and CircleCI all support native OIDC tokens for AWS/Azure/GCP; flag long-lived static cloud keys in CI as a high-priority remediation item.
 
 ## References
@@ -214,7 +214,7 @@ Ask only what the logs do not already answer:
 
 - **Downstream cascade masquerading as an app bug:** Service B fails `npm ci` / `mvn package` / `docker build` because upstream Service A's publish job failed 10 minutes earlier. Always check upstream publish jobs first.
 - **Blind rerun hiding a real regression or secret leak:** Clicking "Rerun failed jobs" without reading the log wastes runner minutes and can re-trigger destructive or leaking steps.
-- **Unpinned `:latest` or mutable tag drift:** A workflow that passed yesterday with zero code changes breaks today because a base image, GitHub Action (`@v2` instead of full 40-char SHA), or CircleCI orb shifted upstream.
+- **Unpinned `:latest` or mutable tag drift:** A workflow that passed yesterday with zero code changes breaks today because a base image, GitHub Action (`@v2` instead of full 40-char SHA), or mutable CircleCI orb reference (partial `@1`/`@1.2` or `@dev:*`/`@volatile` instead of exact `@x.y.z`) shifted upstream.
 - **Baked build-time config mismatch:** A frontend Docker build succeeds with dev `ARG` values baked in, or fails in prod because a build-time variable was only added to runtime Helm `values.yaml`.
 - **Firewall blocking CI runner:** Build fails on `curl`/`ssh`/registry push with `connection timed out` — looks like a dead target server, but the runner's egress IP was dropped from the target firewall/WAF/security group.
 - **AI-in-CI prompt injection:** An external PR title, comment, or issue body manipulates an AI triage/review step in CI into exfiltrating secrets or running shell commands. Never pass untrusted PR text into an AI step that holds write tokens or secrets.
@@ -226,10 +226,10 @@ Ask only what the logs do not already answer:
 - Never disable tests, linters, or security scans just to turn a PR green.
 
 ### Owner / Developer or L2 (CI pipeline triage)
-`[CHANGE]` **Pin mutable action, orb, or base image to a verified digest/SHA via PR**
+`[CHANGE]` **Pin mutable action, orb, or base image to an immutable ref via PR**
 - Blast radius: Scoped to that workflow or Dockerfile on the target branch; requires code-owner review before merging to `main`.
 - Minimum profile: Owner (developer / repo owner) or L2 DevOps engineer
-- Action: Replace floating tags (`@v1`, `:latest`) with the verified 40-char commit SHA or `image@sha256:...` digest in the workflow/Dockerfile PR.
+- Action: Replace floating tags with the immutable equivalent in the workflow/Dockerfile PR: full 40-char commit SHA for GitHub Actions (`@v1` → `@<40-char-sha>`), exact SemVer for CircleCI registry orbs (`@1`/`@1.2` → `@1.2.3`), or `image@sha256:...` digest for container images (`:latest`).
 - Undo: Revert the PR commit (`git revert <SHA>`) and push to restore the previous reference.
 
 ### L3 (Runner fleet, OIDC & supply-chain incident)

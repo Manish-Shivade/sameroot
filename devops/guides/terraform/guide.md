@@ -21,6 +21,7 @@ pwd
 terraform workspace show
 
 # Validate syntax and formatting without touching remote state
+# (on a fresh checkout, run `terraform init -backend=false` first so providers/modules exist locally)
 terraform fmt -check -recursive
 terraform validate
 
