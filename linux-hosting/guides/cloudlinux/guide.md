@@ -31,7 +31,7 @@ Based on: CloudLinux OS 8 / 9 (LVE Manager)   Updated: 2026-11-28
 
 ## Pain points
 
-- **The #1 look-alike trap on shared hosting:** Server-wide `uptime` and `top` can look completely idle (`load 0.40`) while one customer's site is crawling or returning `503` because only their LVE container is throttled. Always check `lveinfo` on CloudLinux servers.
+- **The #1 look-alike trap on shared hosting:** Server-wide `uptime` and `top` can look completely idle (`load 0.40`) while one customer's site is crawling or returning `508`/`503` because only their LVE container is throttled. Always check `lveinfo` on CloudLinux servers.
 - **EP faults are usually a symptom, not the root cause:** An `EP` limit of 20 handles plenty of normal traffic when PHP responds in 0.2s—but if MariaDB locks or a hanging plugin stretches response time to 10s, even 3 visitors/sec will exhaust 20 Entry Processes.
 - **Shared hosting owners cannot raise LVE limits:** If an owner sees CPU/EP/PMEM/IO faults in cPanel *Resource Usage*, that is a clear stop point to hand off evidence via `templates/support-request.md` while trimming obvious plugin/bot bloat on their side.
 

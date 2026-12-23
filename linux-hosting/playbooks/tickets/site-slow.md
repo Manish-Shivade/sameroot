@@ -19,7 +19,7 @@ SRE hooks: `on_alert` (if escalated from alert), `on_check` (log checks to timel
 
 Read-only checks for **Owner, shared hosting** (no root SSH):
 
-- **cPanel:** **Metrics → Resource Usage → Details** (check 24h CPU, EP, PMEM, I/O faults); **Metrics → Errors** (look for `503`, `504`, `max_children`, timeouts); **File Manager → `public_html/error_log`**.
+- **cPanel:** **Metrics → Resource Usage → Details** (check 24h CPU, EP, PMEM, I/O faults); **Metrics → Errors** (look for `503`, `504`, `508`, `max_children`, timeouts); **File Manager → `public_html/error_log`**.
 - **Plesk:** **Websites & Domains → Logs** (`502`/`503`/`504`, `upstream timed out`, PHP warnings) and **Statistics / Resource Usage**.
 - **DirectAdmin:** **Site Summary / Statistics / Logs → Apache Error Log** and **Resource Usage** (if CloudLinux is present).
 - **Generic fallback:** Look for **Errors**, **Logs**, **Metrics**, or **Resource Usage**, and compare loading a static file (`/robots.txt`) against a dynamic page in an incognito window.
@@ -61,7 +61,7 @@ Follow `linux-hosting/shared/correlation.md`—fix the deepest saturated layer:
 ## Look-alike traps
 
 - **Scheduled backup windows** (`pkgacct`, JetBackup, Plesk backups) spiking disk `%wa`.
-- **CloudLinux LVE throttling** making one account crawl or return `503` while server load is `< 1.0`.
+- **CloudLinux LVE throttling** making one account crawl or return `508`/`503` while server load is `< 1.0`.
 - **Blindly raising `pm.max_children`** when workers are stuck on MariaDB locks (causes OOM).
 - **Cached CDN/browser errors** (Cloudflare 522/524) masking a recovered origin.
 - **Monitoring false positives** (single-region probe or firewall blocking monitor IP).

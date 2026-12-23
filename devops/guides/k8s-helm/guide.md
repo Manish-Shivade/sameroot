@@ -19,7 +19,7 @@ Read-only inspection commands:
 # GitOps reconciliation status
 argocd app list
 argocd app get <APP_NAME>
-argocd app diff <APP_NAME>
+argocd app diff <APP_NAME>   # exit 0 = synced, 1 = drift found, 2 = error
 # Flux equivalent:
 flux get all -A
 
