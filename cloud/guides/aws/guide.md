@@ -16,11 +16,11 @@ Based on: AWS Organizations, IAM, EC2, VPC, CloudTrail, Cost Explorer, AWS MCP S
 
 | Check | Read-only CLI / MCP equivalent | Expected normal output |
 | --- | --- | --- |
-| **Provider health** | `aws health describe-events --region us-east-1 --filter eventStatusCodes=open` (or AWS Health Dashboard) | No open regional/service events affecting target region |
+| **Provider health** | `aws health describe-events --region us-east-1 --filter eventStatusCodes=open` *(requires Business/Enterprise Support; Basic/Developer returns `SubscriptionRequiredException` — use the free console AWS Health Dashboard instead)* | No open regional/service events affecting target region |
 | **Hierarchy SCPs** | `aws organizations list-parents --child-id <acct-or-ou>` then `aws organizations list-policies-for-target --target-id <acct-or-ou-or-root> --filter SERVICE_CONTROL_POLICY` (walk up parent OUs and Root for inherited SCPs) | Expected guardrails; check for explicit `Deny` statements |
 | **Audit log lookup** | `aws cloudtrail lookup-events --region <region> --lookup-attributes AttributeKey=EventName,AttributeValue=<Event> --max-results 20` (pass the target or spiking region; `lookup-events` queries one region at a time) | Shows exact `userIdentity`, `sourceIPAddress`, `errorCode`, `awsRegion` |
 | **EC2 status checks** | `aws ec2 describe-instance-status --instance-ids <i-id> --include-all-instances` | `InstanceState = running` and both `SystemStatus` and `InstanceStatus` = `ok` |
-| **All-region cost check** | `aws ce get-cost-and-usage --time-period Start=<YYYY-MM-DD>,End=<YYYY-MM-DD> --granularity DAILY --metrics UnblendedCost --group-by Type=DIMENSION,Key=REGION Type=DIMENSION,Key=SERVICE` | Spend concentrated only in approved regions and services |
+| **All-region cost check** | `aws ce get-cost-and-usage --time-period Start=<YYYY-MM-DD>,End=<YYYY-MM-DD> --granularity DAILY --metrics UnblendedCost --group-by Type=DIMENSION,Key=REGION Type=DIMENSION,Key=SERVICE` *(`End` is exclusive)* | Spend concentrated only in approved regions and services |
 
 ## Common failures
 

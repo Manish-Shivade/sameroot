@@ -31,7 +31,7 @@ Use read-only Kubernetes/GitOps MCP tools or read-only CLI commands:
 ```bash
 # Argo CD / Flux status (read-only)
 argocd app get <APP_NAME>
-argocd app diff <APP_NAME>
+argocd app diff <APP_NAME>   # exit 0 = synced, 1 = drift found, 2 = error
 # or for Flux:
 flux get kustomizations -A
 flux get helmreleases -A
@@ -96,7 +96,7 @@ Check specifically for:
 `[CHANGE]` **Sync clean GitOps state after confirming diff is safe**
 - Blast radius: Reconciles only the inspected Argo CD/Flux application against its Git target revision.
 - Minimum profile: L2 (Argo CD/Flux sync permission)
-- Action: Review `argocd app diff <APP_NAME>` line-by-line to confirm no unintended deletes/prunes, then trigger sync (`argocd app sync <APP_NAME>` without `--force` or `--prune` unless explicitly reviewed).
+- Action: Review `argocd app diff <APP_NAME>` line-by-line to confirm no unintended deletes/prunes, then trigger sync (`argocd app sync <APP_NAME>` without `--force` or `--prune` unless explicitly reviewed). Note: if the Application spec sets `spec.syncPolicy.automated.prune: true`, sync still prunes resources removed from Git even without the CLI flag.
 - Undo: Revert the GitOps repo commit to the prior known-good revision and sync.
 
 ### L3 (Emergency mitigation)
