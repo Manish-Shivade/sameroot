@@ -42,7 +42,8 @@ kubectl -n <NAMESPACE> describe pod <POD_NAME>
 kubectl -n <NAMESPACE> logs <POD_NAME> --previous --tail=100
 kubectl -n <NAMESPACE> get events --sort-by=.lastTimestamp | tail -n 30
 
-# Helm history (read-only)
+# Helm history (read-only; Helm CLI / Flux HelmRelease only — Argo CD renders via
+# `helm template` without release Secrets, so use `argocd app history <APP_NAME>` instead)
 helm -n <NAMESPACE> history <RELEASE_NAME>
 ```
 
