@@ -91,10 +91,10 @@ Apply only after evidence confirms the branch, one change at a time (`on_check` 
   - **Blast radius:** Raises max memory footprint for that domain pool.
   - **Minimum profile:** L3 engineer
   - **Undo:** `cp -a <config.bak.TIMESTAMP> <config>` (rebuild panel config if applicable) and `systemctl reload <php-fpm-unit>`
-- `[CHANGE]` Temporarily enable MariaDB slow query logging (`SET GLOBAL slow_query_log = 'ON'; SET GLOBAL long_query_time = 2;`) to capture offending queries.
-  - **Blast radius:** Minor disk write overhead for queries `> 2s`.
+- `[CHANGE]` Temporarily enable MariaDB slow query logging (`SET GLOBAL slow_query_log = 'ON'; SET GLOBAL long_query_time = 2;`) to capture offending queries. *(Note: `SET GLOBAL long_query_time` applies only to **new** connections; already-open persistent connections keep their previous session threshold, often the default `10`s.)*
+  - **Blast radius:** Minor disk write overhead for queries `> 2s` on new connections.
   - **Minimum profile:** L3 engineer
-  - **Undo:** `SET GLOBAL slow_query_log = 'OFF';`
+  - **Undo:** `SET GLOBAL slow_query_log = 'OFF';` *(restore prior `long_query_time` if you recorded a non-default value).*
 
 ## Stop points
 
