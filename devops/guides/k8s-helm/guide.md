@@ -28,7 +28,7 @@ kubectl -n <NS> get deploy,rs,pods,hpa,pdb -o wide
 kubectl -n <NS> rollout status deploy/<DEPLOY> --timeout=10s
 kubectl -n <NS> describe pod <POD_NAME>
 kubectl -n <NS> logs <POD_NAME> --previous --tail=100
-kubectl -n <NS> get events --sort-by=.lastTimestamp | tail -n 25
+kubectl -n <NS> get events --sort-by=.lastTimestamp | tail -n 25   # events.k8s.io/v1 may leave lastTimestamp null; use --sort-by=.metadata.creationTimestamp if needed
 
 # Helm release history (read-only; Helm CLI and Flux HelmRelease only — Argo CD runs
 # `helm template` without release Secrets, so use `argocd app history <APP_NAME>` instead)

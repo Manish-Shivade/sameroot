@@ -6,7 +6,7 @@ Based on: RHEL / AlmaLinux / Rocky Linux 8 & 9, Ubuntu 22.04 / 24.04   Updated: 
 
 | Attribute | RHEL / AlmaLinux / Rocky 8 & 9 | Debian / Ubuntu 22.04 & 24.04 |
 | --- | --- | --- |
-| **Emergency root reset** | GRUB `rd.break` → `/sysroot` (`chroot`) | GRUB `init=/bin/bash` → remount `/` `rw` |
+| **Emergency root reset** | GRUB `rd.break` → `mount -o remount,rw /sysroot` → `chroot /sysroot` | GRUB `init=/bin/bash` → remount `/` `rw` |
 | **SELinux relabel check** | `getenforce` → `touch /.autorelabel` if `Enforcing`/`Permissive` | Usually AppArmor (no `.autorelabel` needed) |
 | **ACL tools** | `getfacl`, `setfacl` (`acl` package) | `getfacl`, `setfacl` (`acl` package) |
 | **In-place major upgrade** | `leapp preupgrade` / `leapp upgrade` (`/var/log/leapp/leapp-report.txt`) | `do-release-upgrade` |
@@ -25,7 +25,7 @@ Based on: RHEL / AlmaLinux / Rocky Linux 8 & 9, Ubuntu 22.04 / 24.04   Updated: 
 
 | Symptom | Cause | Fix (requires owner/L3 approval & `[CHANGE]` tag) |
 | --- | --- | --- |
-| Root login still fails right after single-user `passwd root` on RHEL-family | Forgot `touch /.autorelabel` while SELinux was `Enforcing` (shadow file context broke) | Boot `rd.break` again, `chroot /sysroot`, run `touch /.autorelabel`, and reboot (L3) |
+| Root login still fails right after single-user `passwd root` on RHEL-family | Forgot `touch /.autorelabel` while SELinux was `Enforcing` (shadow file context broke) | Boot `rd.break` again, run `mount -o remount,rw /sysroot`, `chroot /sysroot`, `touch /.autorelabel`, and reboot (L3) |
 | Restored LVM data lands in nested `<vg>-<lv>/` folder or `mv *` fails with `Argument list too long` | Backup agent (e.g., Veeam) preserves LVM volume group name as a subfolder during file-level restore | Flatten safely with `find <src>/ -mindepth 1 -maxdepth 1 -exec mv -n -t <dst>/ {} +` then `rmdir <src>` (L2/L3) |
 | Permissions/ACLs broken after restore even with "preserve permissions" enabled | Target VM missing matching UIDs/GIDs or extended ACLs stripped during restore | Verify users/groups exist, export from source with `getfacl -R . > perms.acl`, and apply via `setfacl --restore=perms.acl` (L3) |
 | `leapp upgrade` inhibited on CentOS 7 / RHEL 7 → 8 | Legacy kernel module (e.g., `pata_acpi`) loaded or cloned test VM lacks console/IP access | Review `/var/log/leapp/leapp-report.txt`, unload/remove inhibitor (`modprobe -r pata_acpi`), and test on a networked clone first (L3) |

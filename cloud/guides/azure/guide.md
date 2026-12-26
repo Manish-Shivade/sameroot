@@ -16,7 +16,7 @@ Based on: Azure Management Groups, Entra ID / RBAC, Azure Policy, Virtual Machin
 
 | Check | Read-only CLI / MCP (`--read-only`) equivalent | Expected normal output |
 | --- | --- | --- |
-| **Provider health** | `az rest --method get --url "https://management.azure.com/subscriptions/<sub-id>/providers/Microsoft.ResourceHealth/availabilityStatuses?api-version=2024-02-01"` | Resources report `Available` (no active Azure Service Health / host outage) |
+| **Provider health** | `az rest --method get --url "https://management.azure.com/subscriptions/<sub-id>/providers/Microsoft.ResourceHealth/availabilityStatuses?api-version=2024-02-01"` *(per-resource Resource Health only; query `.../providers/Microsoft.ResourceHealth/events?api-version=2025-05-01` for subscription-wide Service Health incidents and planned maintenance)* | Resources report `Available` (no active Resource Health / Service Health outage) |
 | **Policy assignments** | `az policy assignment list --scope /subscriptions/<sub-id> --disable-scope-strict-match true` | Expected guardrails (including inherited Management Group policies); inspect `Deny` effect assignments |
 | **Activity Log lookup** | `az monitor activity-log list --offset 6h --status Failed --max-events 20` | Exact `caller`, `operationName`, `statusMessage` (`AuthorizationFailed` / `RequestDisallowedByPolicy`) |
 | **VM status & health** | `az vm get-instance-view --resource-group <rg> --name <vm> --query instanceView.statuses` | `PowerState/running` and `ProvisioningState/succeeded` |
