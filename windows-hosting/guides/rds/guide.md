@@ -16,7 +16,7 @@ Based on: Windows Server 2019 / 2022 / 2025 (Admin RDP & RDS Session Host)   Upd
 | Check | Command (read-only) | Expected normal output |
 | --- | --- | --- |
 | **Active & disconnected sessions** | `qwinsta` | `< 2` sessions in `Active`/`Disc` on standard Admin RDP servers |
-| **RDP listener & port** | `Get-NetTCPConnection -LocalPort 3389 -State Listen` | State `Listen` owned by `TermService` (`svchost`) |
+| **RDP listener & port** | `Get-NetTCPConnection -LocalPort (Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name PortNumber) -State Listen` *(checks the configured port, avoiding false negatives on hardened hosts using a custom port)* | State `Listen` owned by `TermService` (`svchost`) |
 | **Firewall rule status** | `Get-NetFirewallRule -DisplayGroup 'Remote Desktop' \| Select Name, Enabled, Direction, Action` | Enabled = `True` (scoped to trusted IPs where hardened) |
 | **Recent session/licensing events** | `Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational' -MaxEvents 15` (and `Microsoft-Windows-TerminalServices-RemoteConnectionManager/Admin` for Session Host grace/licensing) | Clean logon/logoff events; no `1128`/`1129` licensing expiry errors |
 
