@@ -19,7 +19,7 @@ Read-only verification across platforms:
 | Check | GitHub Actions | GitLab CI | CircleCI | Jenkins |
 |---|---|---|---|---|
 | Recent runs | `gh run list --limit 10` | `glab ci list` | `circleci run list` | Job build history UI / API |
-| Failed log | `gh run view <ID> --log-failed` | `glab ci trace <JOB_ID>` | `circleci run get <RUN_ID> --failure-report` (or MCP) | `.../consoleText` |
+| Failed log | `gh run view <ID> --log-failed` | `glab ci trace <JOB_ID>` | `circleci run get <RUN_ID> --failure-report` *(completed, failed runs only; omit flag for in-progress/canceled runs)* (or MCP) | `.../consoleText` |
 | Runner health | Settings → Actions → Runners | Admin/Project → Runners | Self-hosted runner inventory | Manage Jenkins → Nodes |
 | Config lint | `actionlint` (local) | `glab ci lint` | `circleci config validate` | Declarative Linter API |
 
