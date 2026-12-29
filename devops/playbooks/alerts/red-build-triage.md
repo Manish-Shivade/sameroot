@@ -37,7 +37,8 @@ gh run view <RUN_ID> --log-failed
 glab ci list --per-page 10
 glab ci trace <JOB_ID>
 
-# CircleCI (read-only)
+# CircleCI (read-only; --failure-report applies to completed, failed runs only —
+# omit the flag to inspect status on in-progress or canceled runs)
 circleci run list
 circleci run get <RUN_ID> --failure-report
 
