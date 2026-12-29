@@ -257,9 +257,10 @@ Run via out-of-band console or WinRM (read-only; `on_check` appends summary to `
 # 1. Check active & disconnected RDP sessions (2-session Admin RDP limit trap!)
 qwinsta
 
-# 2. Check RDP service, listening port, and C:\ free space
+# 2. Check RDP service, configured listening port (may differ from 3389 on hardened hosts), and C:\ free space
 Get-Service TermService, UmRdpService, SessionEnv
-Get-NetTCPConnection -LocalPort 3389 -State Listen -ErrorAction SilentlyContinue
+$rdpPort = Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name PortNumber
+Get-NetTCPConnection -LocalPort $rdpPort -State Listen -ErrorAction SilentlyContinue
 Get-PSDrive C | Select-Object Name, @{N='FreeGB';E={[math]::Round($_.Free/1GB,2)}}
 
 # 3. Check recent RDP session & RD Session Host licensing/grace-period events (use Get-WinEvent, never Get-EventLog)

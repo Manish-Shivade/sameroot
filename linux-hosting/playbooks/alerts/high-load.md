@@ -37,7 +37,7 @@ ps -eo pid,user,stat,comm | awk '$3 ~ /D/' | head -n 15
 # 3. Check active backups, kernel/OOM/disk errors, and LVE
 ps aux | grep -Ei 'pkgacct|jetbackup|rsync|tar|mysqldump|mariabackup' | grep -v grep
 dmesg -T | grep -Ei 'oom|killed process|i/o error|nvme|blk_update_request' | tail -n 15
-which lveinfo >/dev/null 2>&1 && lveinfo --period=1h --by-fault=any --limit=10
+which lveinfo >/dev/null 2>&1 && lveinfo --period=1h --by-fault=any --limit=10 --display-username
 ```
 
 **Normal baseline:** 1-min load `< nproc`; `vmstat` `wa < 10%`, `si/so = 0`; zero `D`-state pileup; no `oom` or `i/o error` lines in `dmesg`.
