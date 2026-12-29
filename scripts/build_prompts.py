@@ -8,6 +8,8 @@
   for each playbook so pipeline, IaC, and GitOps instructions stay isolated.
 """
 
+import argparse
+import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -229,7 +231,30 @@ def build_all_prompts() -> dict[str, str]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate or verify sameroot prompt bundles.")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify generated prompt files are present and up to date without writing.",
+    )
+    args = parser.parse_args()
+
     generated = build_all_prompts()
+    if args.check:
+        stale = []
+        for rel_path, content in generated.items():
+            out_path = REPO_ROOT / rel_path
+            if not out_path.exists():
+                stale.append(f"MISSING: {rel_path}")
+            elif out_path.read_text(encoding="utf-8") != content:
+                stale.append(f"STALE:   {rel_path}")
+        if stale:
+            for item in stale:
+                print(item, file=sys.stderr)
+            sys.exit(1)
+        print(f"All {len(generated)} prompts are up to date.")
+        return
+
     for rel_path, content in generated.items():
         out_path = REPO_ROOT / rel_path
         out_path.parent.mkdir(parents=True, exist_ok=True)
