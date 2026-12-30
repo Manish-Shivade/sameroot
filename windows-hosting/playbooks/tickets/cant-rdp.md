@@ -106,7 +106,8 @@ Fire `on_stop_point` (`sre/shared/hooks.md`):
 Fire `on_resolve` (`sre/shared/hooks.md`) once verified:
 
 ```powershell
-Test-NetConnection -ComputerName 127.0.0.1 -Port 3389
+$rdpPort = Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name PortNumber
+Test-NetConnection -ComputerName 127.0.0.1 -Port $rdpPort
 qwinsta
 ```
 
