@@ -37,7 +37,7 @@ terraform workspace show
 
 # Inspect saved plan file in JSON without mutating anything
 terraform show -no-color tfplan.binary
-terraform show -json tfplan.binary | jq '.resource_changes[] | select(.change.actions | index("delete")) | {address, actions: .change.actions}'
+terraform show -json tfplan.binary | jq '(.resource_changes // [])[] | select(.change.actions | index("delete")) | {address, actions: .change.actions}'
 
 # Verify safety flags are actually wired into lifecycle blocks (not dead variables)
 grep -rn "prevent_destroy" .

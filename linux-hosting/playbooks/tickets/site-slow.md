@@ -31,7 +31,7 @@ Run read-only checks first (`on_check`: append findings to `sre/templates/incide
 ```bash
 curl -o /dev/null -sS -w "dns:%{time_namelookup}s connect:%{time_connect}s tls:%{time_appconnect}s ttfb:%{time_starttransfer}s total:%{time_total}s code:%{http_code}\n" https://example.com/
 uptime && vmstat 1 5 && free -h
-which lveinfo >/dev/null 2>&1 && lveinfo --period=1h --by-fault=any --limit=10
+which lveinfo >/dev/null 2>&1 && lveinfo --period=1h --by-fault=any --limit=10 --display-username
 ps -eo comm,%cpu,%mem --sort=-%cpu | head -n 15
 mysqladmin processlist 2>/dev/null | head -n 25
 ```
