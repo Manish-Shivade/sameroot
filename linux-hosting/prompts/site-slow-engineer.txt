@@ -271,7 +271,7 @@ curl -o /dev/null -sS -w "dns:%{time_namelookup}s connect:%{time_connect}s tls:%
 uptime && vmstat 1 5 && free -h
 which lveinfo >/dev/null 2>&1 && lveinfo --period=1h --by-fault=any --limit=10 --display-username
 ps -eo comm,%cpu,%mem --sort=-%cpu | head -n 15
-mysqladmin processlist 2>/dev/null | head -n 25
+mysqladmin --verbose processlist 2>/dev/null | head -n 25
 ```
 
 **Normal baseline:** Static TTFB `< 0.15s`; dynamic TTFB `< 0.8s`; `vmstat` `wa < 10%`, `si/so = 0`; `lveinfo` `0` faults; `mysqladmin processlist` mostly `Sleep` and few queries `> 2s`.
