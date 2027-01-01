@@ -1,6 +1,6 @@
 # AWS Provider Guide
 
-Based on: AWS Organizations, IAM, EC2, VPC, CloudTrail, Cost Explorer, AWS MCP Servers   Updated: 2026-11-29
+Based on: AWS Organizations, IAM, EC2, VPC, CloudTrail, Cost Explorer, AWS MCP Servers   Updated: 2027-01-01
 
 ## Identity
 
@@ -16,7 +16,7 @@ Based on: AWS Organizations, IAM, EC2, VPC, CloudTrail, Cost Explorer, AWS MCP S
 
 | Check | Read-only CLI / MCP equivalent | Expected normal output |
 | --- | --- | --- |
-| **Provider health** | `aws health describe-events --region us-east-1 --filter eventStatusCodes=open` *(requires Business/Enterprise Support; Basic/Developer returns `SubscriptionRequiredException` — use the free console AWS Health Dashboard instead)* | No open regional/service events affecting target region |
+| **Provider health** | `aws health describe-events --region us-east-1 --filter eventStatusCodes=open` *(requires Business Support+, Enterprise Support, or Unified Operations — or legacy Business/Enterprise On-Ramp in GovCloud; Basic/Developer returns `SubscriptionRequiredException` — use the free console AWS Health Dashboard instead)* | No open regional/service events affecting target region |
 | **Hierarchy SCPs** | `aws organizations list-parents --child-id <acct-or-ou>` then `aws organizations list-policies-for-target --target-id <acct-or-ou-or-root> --filter SERVICE_CONTROL_POLICY` *(walk up parent OUs and Root for inherited SCPs; run from the management account or a delegated administrator — normal member accounts return `AccessDeniedException`)* | Expected guardrails; check for explicit `Deny` statements |
 | **Audit log lookup** | `aws cloudtrail lookup-events --region <region> --lookup-attributes AttributeKey=EventName,AttributeValue=<Event> --max-results 20` (pass the target or spiking region; `lookup-events` queries one region at a time) | Shows exact `userIdentity`, `sourceIPAddress`, `errorCode`, `awsRegion` |
 | **EC2 status checks** | `aws ec2 describe-instance-status --instance-ids <i-id> --include-all-instances` | `InstanceState = running` and both `SystemStatus` and `InstanceStatus` = `ok` |
@@ -34,7 +34,7 @@ Based on: AWS Organizations, IAM, EC2, VPC, CloudTrail, Cost Explorer, AWS MCP S
 
 - **Stop/Start vs. Reboot on EC2:** A `reboot` stays on the *same* unhealthy physical host; only a **Stop → Start** migrates EC2 to new host hardware (and releases non-Elastic public IPs and wipes instance-store volumes!).
 - **CloudTrail is regional by default unless an Org/Multi-Region trail is enabled:** Always verify multi-region coverage when hunting a cost spike.
-- **AWS Support plan changes (effective 1 Jan 2027):** Developer, Business, and Enterprise On-Ramp retire outside GovCloud; use the price-agnostic decision rule in `cloud/tools.md`.
+- **AWS Support plan changes (effective 1 Jan 2027):** Developer, Business, and Enterprise On-Ramp retired outside GovCloud (replaced by Business Support+, Enterprise Support, and Unified Operations); use the price-agnostic decision rule in `cloud/tools.md`.
 
 ## Version notes
 

@@ -63,7 +63,7 @@ Follow `windows-hosting/shared/correlation.md`:
    - Expired **120-day RDS grace period** or misconfigured RD Licensing mode/CALs. Open [`guides/rds/guide.md`](../../guides/rds/guide.md).
 4. **`C:\` free space is `< 500 MB` (or `0 GB`) or console hangs on `"Please wait for the User Profile Service"`:**
    - Full `C:\` drive or hung profile service. Open [`guides/performance/guide.md`](../../guides/performance/guide.md) and route to [`playbooks/alerts/server-slow.md`](../alerts/server-slow.md).
-5. **`TermService` is stopped or port `3389` is not listening / blocked by Windows Firewall:**
+5. **`TermService` is stopped or the configured RDP port (`3389` by default) is not listening / blocked by Windows Firewall:**
    - Check `Get-NetFirewallRule -DisplayGroup 'Remote Desktop'` and `Get-WinEvent` for `TermService` crashes. Open [`guides/rds/guide.md`](../../guides/rds/guide.md).
 
 ## Look-alike traps
