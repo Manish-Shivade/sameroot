@@ -19,7 +19,7 @@ Based on: MariaDB 10.6 / 10.11   Updated: 2026-11-28
 | **Active queries & locks** | `mysql -e "SHOW FULL PROCESSLIST;"` | Few active queries; no pileup in `Locked` or `Waiting for table metadata lock` |
 | **Connection usage** | `mysql -e "SHOW GLOBAL STATUS LIKE 'Max_used_connections'; SHOW VARIABLES LIKE 'max_connections';"` | `Max_used_connections` comfortably below `80%` of `max_connections` |
 | **InnoDB buffer pool** | `mysql -e "SHOW VARIABLES LIKE 'innodb_buffer_pool_size'; SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_reads';"` | Buffer pool sized appropriately for working set; low disk read churn |
-| **Slow query status** | `mysql -e "SHOW VARIABLES LIKE 'slow_query_log%'; SHOW VARIABLES LIKE 'long_query_time';"` | Shows whether slow query log is active and its file path |
+| **Slow query status** | `mysql -e "SHOW GLOBAL VARIABLES LIKE 'slow_query_log%'; SHOW GLOBAL VARIABLES LIKE 'long_query_time';"` *(shows server-wide defaults for new connections; existing sessions keep their prior `long_query_time`)* | Shows whether slow query log is active, its file path, and the global threshold |
 
 ## Common failures
 
