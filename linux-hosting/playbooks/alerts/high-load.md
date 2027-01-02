@@ -60,7 +60,7 @@ Follow `linux-hosting/shared/correlation.md`:
    - Check if a backup (`pkgacct`, JetBackup, `rsync`) or MariaDB dump/repair is running—never kill a MariaDB repair/backup.
    - Check disk/swap churn (`free -h`, `vmstat` `si`/`so`). If MariaDB is saturating disk, open [`guides/mariadb/guide.md`](../../guides/mariadb/guide.md).
 4. **CPU-bound (`vmstat` `us + sy > 80%`, `wa < 10%`):**
-   - If `mariadbd` is top CPU → inspect `mysqladmin processlist` and open [`guides/mariadb/guide.md`](../../guides/mariadb/guide.md).
+   - If `mariadbd` is top CPU → inspect `mysqladmin --verbose processlist` and open [`guides/mariadb/guide.md`](../../guides/mariadb/guide.md).
    - If `php-fpm` / `httpd` is top CPU → check top hitting IPs/URIs (`wp-login.php`, `xmlrpc.php`, bot crawl) and open [`guides/php-fpm/guide.md`](../../guides/php-fpm/guide.md) or [`guides/apache/guide.md`](../../guides/apache/guide.md).
    - If one CloudLinux account is pegged → open [`guides/cloudlinux/guide.md`](../../guides/cloudlinux/guide.md).
 5. **Memory/Swap-bound (`free` exhausted, `si/so > 0`, or OOM killer in `dmesg`):**
